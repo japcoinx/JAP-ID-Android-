@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">JAP ID</string>
+    <string name="nav_home">Overview</string>
+    <string name="nav_identity">Identity</string>
+    <string name="nav_domains">.jap</string>
+    <string name="nav_mail">Mail</string>
+    <string name="nav_security">Security</string>
+    <string name="nav_credentials">Credentials</string>
+    <string name="nav_verify">Jap Verify</string>
+    <string name="nav_developers">Developers</string>
+    <string name="polygon_network_badge">Polygon · 137</string>
+    <string name="did_subtitle">Self-Sovereign Polygon Identity</string>
+    <string name="vault_lock_title">Unlock Identity Vault</string>
+    <string name="vault_unlock_biometric">Unlock with Biometrics</string>
+    <string name="vault_unlock_passcode">Unlock Vault</string>
+    <string name="vault_reset_action">Reset Encrypted Vault</string>
+    <string name="action_copy">Copy</string>
+    <string name="action_copied">Copied</string>
+    <string name="action_close">Close</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_save">Save</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="qr_scan_title">Scan QR Code</string>
+    <string name="qr_scan_pick_image">Pick QR Image</string>
+    <string name="qr_scan_grant_camera">Enable Camera Scanner</string>
+    <string name="qr_scan_paste_hint">Or paste raw QR payload JSON / URI</string>
+</resources>

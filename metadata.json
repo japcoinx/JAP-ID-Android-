@@ -1,0 +1,6 @@
+{
+  "name": "JAP ID",
+  "description": "Self-sovereign Polygon Web3 Digital Identity (did:pkh:eip155:137), .jap domain subscriptions, E2E encrypted @jap mail, verifiable credentials, selective disclosure Jap Verify, multi-sig security center, and developer portal.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
