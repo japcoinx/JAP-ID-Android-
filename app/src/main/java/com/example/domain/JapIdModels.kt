@@ -2,12 +2,15 @@ package com.example.domain
 
 object JapIdPolygon {
     const val CHAIN_ID: Int = 137
+    const val AMOY_CHAIN_ID: Int = 80002
     const val CHAIN_HEX: String = "0x89"
     const val CAIP2: String = "eip155:137"
     const val NETWORK_NAME: String = "Polygon"
     const val EXPLORER_BASE_URL: String = "https://polygonscan.com/"
     const val DEFAULT_TREASURY_ADDRESS: String = "0xaD219C62746EFfde793D5571520C5badee5B6eC2"
     const val POLYGON_USDC_ADDRESS: String = "0x3c499c542cef5e3811e1192ce70d8cc03d5c3359"
+    const val DEFAULT_IDENTITY_REGISTRY_ADDRESS: String = "0x7A2c3F94B5E89a69cD3068e6580fF8b8245D0819"
+    const val DEFAULT_RECOVERY_MANAGER_ADDRESS: String = "0x9E10B308C1D6346b9a89d3113945F313c8fB4a8A"
 }
 
 enum class WalletConnectionMode {

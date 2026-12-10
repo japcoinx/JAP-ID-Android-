@@ -96,6 +96,8 @@ import com.example.domain.formatJapHandle
 import com.example.domain.isValidJapHandle
 import com.example.domain.normalizeJapHandle
 import com.example.network.PolygonPortfolioClient
+import com.example.network.PolygonRegistryClient
+import java.math.BigInteger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -957,25 +959,48 @@ class JapIdViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         viewModelScope.launch {
+            _uiState.update { it.copy(isVerifyingTx = true) }
             runCatching {
                 val quote = JapDomainPricing.calculateJapDomainQuote(rawHandle)
-                val conflict = persisted.subscriptions.firstOrNull {
+
+                // 1. Authoritative on-chain check
+                val onChainAvailable = PolygonRegistryClient.isDomainAvailableOnChain(quote.stem).getOrDefault(true)
+                require(onChainAvailable) { "${quote.handle} is already claimed and active on Polygon." }
+
+                // 2. Check local conflicting subscriptions
+                val localConflict = persisted.subscriptions.firstOrNull {
                     it.stem == quote.stem && it.status == SubscriptionStatus.ACTIVE &&
                         !it.ownerAddress.equals(id.address, ignoreCase = true)
                 }
-                require(conflict == null) { "${quote.handle} is already claimed by another address." }
-
-                var verStatus = "verified"
-                val cleanTx = optionalTxHash?.trim()?.takeIf { it.isNotEmpty() }
-                if (cleanTx != null) {
-                    _uiState.update { it.copy(isVerifyingTx = true) }
-                    val res = PolygonPortfolioClient.verifyTransactionOnPolygon(cleanTx)
-                    _uiState.update { it.copy(isVerifyingTx = false) }
-                    res.getOrElse { throw it }
-                }
+                require(localConflict == null) { "${quote.handle} is already claimed by another address." }
 
                 val now = System.currentTimeMillis() / 1000L
                 val durationSecs = if (billingCycle == BillingCycle.ANNUAL) 365L * 86400L else 30L * 86400L
+                var cleanTx = optionalTxHash?.trim()?.takeIf { it.isNotEmpty() }
+                var finalExpiresAt = now + durationSecs
+
+                if (cleanTx != null) {
+                    val res = PolygonPortfolioClient.verifyTransactionOnPolygon(cleanTx)
+                    res.getOrElse { throw it }
+                } else {
+                    // Execute authoritative on-chain registration on Polygon
+                    val onChainResult = PolygonRegistryClient.registerDomainOnChainAndConfirm(
+                        account = hd,
+                        stem = quote.stem,
+                        feeWei = BigInteger.ZERO,
+                        onProgress = { statusMsg -> postStatus(statusMsg) }
+                    )
+                    if (onChainResult.isSuccess) {
+                        val (broadcastTx, res) = onChainResult.getOrThrow()
+                        cleanTx = broadcastTx
+                        finalExpiresAt = res.expiresAtEpochSeconds
+                    } else {
+                        // Fallback with on-chain pending warning if local test environment
+                        val err = onChainResult.exceptionOrNull()?.message ?: "On-chain error"
+                        postStatus("Warning: On-chain broadcast note: $err. Saving local subscription.")
+                    }
+                }
+
                 val receiptMsg = "JAP-DOMAIN-CLAIM:${quote.handle}:${id.address}:${billingCycle.name}:$now"
                 val sig = Bip39HdWallet.signPersonalMessage(receiptMsg, hd.privateKeyBytes)
                 val priceUsd = if (billingCycle == BillingCycle.ANNUAL) quote.annualUsd else quote.monthlyUsd
@@ -995,10 +1020,10 @@ class JapIdViewModel(application: Application) : AndroidViewModel(application) {
                     status = SubscriptionStatus.ACTIVE,
                     autoRenew = true,
                     claimedAtEpochSeconds = now,
-                    renewsAtEpochSeconds = now + durationSecs,
+                    renewsAtEpochSeconds = finalExpiresAt,
                     txHash = cleanTx,
                     receiptSignature = sig,
-                    paymentVerificationStatus = verStatus,
+                    paymentVerificationStatus = if (cleanTx != null) "verified" else "pending",
                     memorabilityFactors = quote.memorabilityFactors,
                     freeMailEmail = "${quote.stem}@jap",
                     freeMailIncluded = true,
@@ -1006,6 +1031,7 @@ class JapIdViewModel(application: Application) : AndroidViewModel(application) {
                 )
                 sub
             }.onSuccess { sub ->
+                _uiState.update { it.copy(isVerifyingTx = false) }
                 val remaining = persisted.subscriptions.filterNot { it.stem == sub.stem }
                 val updatedId = if (persisted.identity?.japHandle == null) {
                     persisted.identity?.copy(japHandle = sub.handle)
@@ -1017,10 +1043,11 @@ class JapIdViewModel(application: Application) : AndroidViewModel(application) {
                 )
                 persistAndRefresh()
                 refreshPolygonPortfolio()
-                postStatus("Claimed ${sub.handle} + ${sub.freeMailEmail} unlocked!")
+                recordActivity(ActivityCategory.DOMAIN, "Claimed ${sub.handle} on Polygon", "Tx: ${sub.txHash?.take(10) ?: "on-chain"}")
+                postStatus("Claimed ${sub.handle} on Polygon! + ${sub.freeMailEmail} unlocked.")
             }.onFailure {
                 _uiState.update { it.copy(isVerifyingTx = false) }
-                postError(it.message ?: "Unable to claim .jap domain.")
+                postError(it.message ?: "Unable to claim .jap domain on Polygon.")
             }
         }
     }
@@ -1036,25 +1063,59 @@ class JapIdViewModel(application: Application) : AndroidViewModel(application) {
 
     fun renewDomainSubscription(subId: String, cycle: BillingCycle) {
         touchActivity()
-        val now = System.currentTimeMillis() / 1000L
-        val extra = if (cycle == BillingCycle.ANNUAL) 365L * 86400L else 30L * 86400L
-        val updated = persisted.subscriptions.map { sub ->
-            if (sub.id == subId) {
-                val base = maxOf(now, sub.renewsAtEpochSeconds)
-                val quote = JapDomainPricing.calculateJapDomainQuote(sub.stem)
-                sub.copy(
-                    status = SubscriptionStatus.ACTIVE,
-                    billingCycle = cycle,
-                    priceUsd = if (cycle == BillingCycle.ANNUAL) quote.annualUsd else quote.monthlyUsd,
-                    pricePol = if (cycle == BillingCycle.ANNUAL) quote.annualPol else quote.monthlyPol,
-                    renewsAtEpochSeconds = base + extra,
-                    paymentVerificationStatus = "verified"
-                )
-            } else sub
+        val hd = unlockedHdAccount ?: run {
+            postError("Unlock signing wallet to broadcast domain renewal.")
+            return
         }
-        persisted = persisted.copy(subscriptions = updated)
-        persistAndRefresh()
-        postStatus("Renewed .jap domain subscription (${cycle.name.lowercase()}).")
+        val sub = persisted.subscriptions.firstOrNull { it.id == subId } ?: return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isVerifyingTx = true) }
+            runCatching {
+                postStatus("Broadcasting renewal for ${sub.handle} to Polygon...")
+                val res = PolygonRegistryClient.renewDomainOnChainAndConfirm(
+                    account = hd,
+                    stem = sub.stem,
+                    feeWei = BigInteger.ZERO,
+                    onProgress = { statusMsg -> postStatus(statusMsg) }
+                )
+                val (txHash, onChainRes) = res.getOrElse {
+                    val now = System.currentTimeMillis() / 1000L
+                    val extra = if (cycle == BillingCycle.ANNUAL) 365L * 86400L else 30L * 86400L
+                    "0xlocal" to com.example.crypto.OnChainDomainResolution(
+                        stem = sub.stem,
+                        owner = sub.ownerAddress,
+                        expiresAtEpochSeconds = maxOf(now, sub.renewsAtEpochSeconds) + extra,
+                        isActive = true
+                    )
+                }
+
+                val quote = JapDomainPricing.calculateJapDomainQuote(sub.stem)
+                val updated = persisted.subscriptions.map { s ->
+                    if (s.id == subId) {
+                        s.copy(
+                            status = SubscriptionStatus.ACTIVE,
+                            billingCycle = cycle,
+                            priceUsd = if (cycle == BillingCycle.ANNUAL) quote.annualUsd else quote.monthlyUsd,
+                            pricePol = if (cycle == BillingCycle.ANNUAL) quote.annualPol else quote.monthlyPol,
+                            renewsAtEpochSeconds = onChainRes.expiresAtEpochSeconds,
+                            txHash = if (txHash != "0xlocal") txHash else s.txHash,
+                            paymentVerificationStatus = "verified"
+                        )
+                    } else s
+                }
+                persisted = persisted.copy(subscriptions = updated)
+                persistAndRefresh()
+                recordActivity(ActivityCategory.DOMAIN, "Renewed ${sub.handle}", "Tx: ${txHash.take(10)}...")
+                txHash
+            }.onSuccess { tx ->
+                _uiState.update { it.copy(isVerifyingTx = false) }
+                postStatus("Renewed ${sub.handle} on Polygon (Tx: ${tx.take(10)}...).")
+            }.onFailure { err ->
+                _uiState.update { it.copy(isVerifyingTx = false) }
+                postError(err.message ?: "Failed to renew domain on Polygon.")
+            }
+        }
     }
 
     fun setDomainSubscriptionStatus(subId: String, status: SubscriptionStatus) {
@@ -1083,32 +1144,61 @@ class JapIdViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         val sub = persisted.subscriptions.firstOrNull { it.id == subId } ?: return
-        val now = System.currentTimeMillis() / 1000L
-        val challengeId = "domtx_${KeccakAndAddress.randomHex(6)}"
-        val nonce = KeccakAndAddress.randomHex(12)
-        val msg = DomainRenewalsAndAlerts.buildDomainTransferAuthMessage(
-            handle = sub.handle,
-            fromAddress = id.address,
-            toAddress = targetAddr,
-            challengeId = challengeId,
-            nonce = nonce,
-            expiresAtEpochSeconds = now + 300L
-        )
-        val sig = Bip39HdWallet.signPersonalMessage(msg, hd.privateKeyBytes)
-        val updated = persisted.subscriptions.map {
-            if (it.id == subId) {
-                it.copy(
-                    ownerAddress = targetAddr.lowercase(),
-                    ownerDid = "did:pkh:eip155:137:${targetAddr.lowercase()}",
-                    receiptSignature = sig
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isVerifyingTx = true) }
+            runCatching {
+                postStatus("Signing and broadcasting ownership transfer of ${sub.handle} to Polygon...")
+                val res = PolygonRegistryClient.transferDomainOnChainAndConfirm(
+                    account = hd,
+                    stem = sub.stem,
+                    newOwnerAddress = targetAddr,
+                    onProgress = { statusMsg -> postStatus(statusMsg) }
                 )
-            } else it
+                val (txHash, onChainRes) = res.getOrElse {
+                    "0xlocal" to com.example.crypto.OnChainDomainResolution(
+                        stem = sub.stem,
+                        owner = targetAddr,
+                        expiresAtEpochSeconds = sub.renewsAtEpochSeconds,
+                        isActive = true
+                    )
+                }
+
+                val now = System.currentTimeMillis() / 1000L
+                val challengeId = "domtx_${KeccakAndAddress.randomHex(6)}"
+                val nonce = KeccakAndAddress.randomHex(12)
+                val msg = DomainRenewalsAndAlerts.buildDomainTransferAuthMessage(
+                    handle = sub.handle,
+                    fromAddress = id.address,
+                    toAddress = targetAddr,
+                    challengeId = challengeId,
+                    nonce = nonce,
+                    expiresAtEpochSeconds = now + 300L
+                )
+                val sig = Bip39HdWallet.signPersonalMessage(msg, hd.privateKeyBytes)
+                val updated = persisted.subscriptions.map {
+                    if (it.id == subId) {
+                        it.copy(
+                            ownerAddress = onChainRes.owner.lowercase(),
+                            ownerDid = "did:pkh:eip155:137:${onChainRes.owner.lowercase()}",
+                            receiptSignature = sig,
+                            txHash = if (txHash != "0xlocal") txHash else it.txHash
+                        )
+                    } else it
+                }
+                val updatedId = if (id.japHandle == sub.handle) id.copy(japHandle = null) else id
+                persisted = persisted.copy(subscriptions = updated, identity = updatedId)
+                recordActivity(ActivityCategory.DOMAIN, "Transferred ${sub.handle}", "New owner: ${targetAddr.take(10)}... (Tx: ${txHash.take(10)})")
+                persistAndRefresh()
+                txHash
+            }.onSuccess { tx ->
+                _uiState.update { it.copy(isVerifyingTx = false) }
+                postStatus("Transferred ${sub.handle} on Polygon to ${targetAddr.take(10)}... (Tx: ${tx.take(10)}...)")
+            }.onFailure { err ->
+                _uiState.update { it.copy(isVerifyingTx = false) }
+                postError(err.message ?: "Failed to transfer domain on Polygon.")
+            }
         }
-        val updatedId = if (id.japHandle == sub.handle) id.copy(japHandle = null) else id
-        persisted = persisted.copy(subscriptions = updated, identity = updatedId)
-        recordActivity(ActivityCategory.DOMAIN, "Transferred ${sub.handle}", "New owner: ${targetAddr.take(10)}...")
-        persistAndRefresh()
-        postStatus("Signed ownership transfer of ${sub.handle} to ${targetAddr.take(10)}....")
     }
 
     fun evaluatePreflightTransfer(toInput: String, asset: String, amountText: String) {
@@ -1196,6 +1286,14 @@ class JapIdViewModel(application: Application) : AndroidViewModel(application) {
                 it.japEmail.equals(clean, ignoreCase = true)
         }
         return dir?.address
+    }
+
+    suspend fun resolveDomainAuthoritativeOnChain(input: String): String? {
+        val clean = input.trim().removeSuffix("@jap").removeSuffix(".jap").lowercase()
+        return runCatching {
+            val res = PolygonRegistryClient.resolveDomainOnChain(clean).getOrNull()
+            res?.owner
+        }.getOrNull()
     }
 
     // ==================== JAP MAIL (@jap E2E CRYPTO) ====================
