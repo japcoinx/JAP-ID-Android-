@@ -1,0 +1,47 @@
+{
+  "auditTimestamp": "2026-12-17T09:14:31.383Z",
+  "network": "Polygon PoS Mainnet",
+  "chainId": 137,
+  "gitCommit": "0466513ad9362410ec3df1f6f4f68b6500bcaf0d",
+  "authorizedOwner": "0xaD219C62746EFfde793D5571520C5badee5B6eC2",
+  "latestBlock": 99195566,
+  "nonce": 0,
+  "balancePOL": "20.00025",
+  "artifactHashes": {
+    "JAPIdentityRegistry": {
+      "fileHash": "6b2e527584b09eb90eaf10f625256bbdc3c0256b9df27e3d6141eb78a82b2ae9",
+      "bytecodeHash": "0dd0b8e2e56fde39bb5ec382d41470e462476a425828fed30ae9c30266ab3166",
+      "bytecodeLength": 20940,
+      "compiler": "0.8.24",
+      "runs": 200
+    },
+    "JAPGuardianRegistry": {
+      "fileHash": "469168693e6023963d196460a3ecdb2325a36f1f361ce05e5fad04a397981f2c",
+      "bytecodeHash": "f3a5b688e4230249cbad30247e28ef258220197486611eafb80b300d0a573cbb",
+      "bytecodeLength": 9946,
+      "compiler": "0.8.24",
+      "runs": 200
+    },
+    "JAPRecoveryManager": {
+      "fileHash": "55c44bc779a0308b114eb386be6e5e7a59c3838d65f885a05ac410ac32e1f3b9",
+      "bytecodeHash": "9362c1646e4e30e0ba7b8b844bf5102684f176a52b67d25e63eb5b2627a4ea85",
+      "bytecodeLength": 12678,
+      "compiler": "0.8.24",
+      "runs": 200
+    },
+    "JAPSmartWallet": {
+      "fileHash": "eeb475435f9601ddcdd78ec479df522b7bed5c47659dfade3da0b3d5d5721b84",
+      "bytecodeHash": "1a5d33244478545fa92573105dacfc8fa248f69a0ec05678ea6ed143a4a0696d",
+      "bytecodeLength": 4038,
+      "compiler": "0.8.24",
+      "runs": 200
+    }
+  },
+  "predictedAddresses": {
+    "JAPIdentityRegistry": "0xb9E5278990d3e15f54076615740628D9E2389c54",
+    "JAPGuardianRegistry": "0x8c503fa86D2333DbBE8a3eF9Eb8EAC3A56d4D429",
+    "JAPRecoveryManager": "0x3238f1eFEbb0CEfC046107fE857bfA84f46b84CD",
+    "JAPSmartWallet": "0x9FC168E9fdd8165876C81192Bea1B07b9A2C1de9"
+  },
+  "checksStatus": "ALL_CHECKS_PASSED"
+}

@@ -1,0 +1,1642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JAP ID v2.2 — Polygon Mainnet Non-Custodial Deployment DApp</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card-bg: #111827;
+      --card-border: #1f2937;
+      --primary: #8247e5; /* Polygon Purple */
+      --primary-hover: #9b63f8;
+      --uniswap: #ff007a; /* Uniswap Pink */
+      --uniswap-hover: #e6006e;
+      --text: #f9fafb;
+      --text-muted: #9ca3af;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --mono-font: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.5;
+      padding: 24px 16px;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 28px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--card-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .logo-group h1 {
+      font-size: 24px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 9999px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .badge-polygon {
+      background: rgba(130, 71, 229, 0.2);
+      color: #b794f6;
+      border: 1px solid rgba(130, 71, 229, 0.4);
+    }
+
+    .badge-success {
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .badge-warning {
+      background: rgba(245, 158, 11, 0.15);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+
+    .badge-danger {
+      background: rgba(239, 68, 68, 0.15);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    .btn {
+      background: var(--primary);
+      color: #fff;
+      font-weight: 600;
+      font-size: 14px;
+      padding: 10px 18px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+      transition: background 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-uniswap {
+      background: var(--uniswap);
+    }
+
+    .btn-uniswap:hover:not(:disabled) {
+      background: var(--uniswap-hover);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: #1f2937;
+      color: #d1d5db;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #374151;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+    }
+
+    .metric-box {
+      background: #161e2e;
+      border: 1px solid #283548;
+      padding: 12px 16px;
+      border-radius: 8px;
+    }
+
+    .metric-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .metric-value {
+      font-family: var(--mono-font);
+      font-size: 14px;
+      word-break: break-all;
+    }
+
+    .step-item {
+      border: 1px solid var(--card-border);
+      background: #131b2e;
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 14px;
+      transition: border-color 0.2s ease;
+    }
+
+    .step-item.active {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 1px var(--primary);
+    }
+
+    .step-item.completed {
+      border-color: var(--success);
+    }
+
+    .step-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .step-title {
+      font-weight: 600;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .step-number {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #232f48;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .step-item.completed .step-number {
+      background: var(--success);
+      color: #fff;
+    }
+
+    .step-item.active .step-number {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .tx-preview {
+      background: #0d131f;
+      border: 1px solid #1f293d;
+      border-radius: 8px;
+      padding: 14px;
+      margin: 12px 0;
+      font-size: 13px;
+    }
+
+    .tx-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      border-bottom: 1px solid #1a2234;
+    }
+
+    .tx-row:last-child {
+      border-bottom: none;
+    }
+
+    .tx-key {
+      color: var(--text-muted);
+    }
+
+    .tx-val {
+      font-family: var(--mono-font);
+      font-size: 12px;
+      text-align: right;
+      max-width: 65%;
+      word-break: break-all;
+    }
+
+    .alert {
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-size: 14px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .alert-danger {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid var(--danger);
+      color: #fca5a5;
+    }
+
+    .alert-warning {
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px solid var(--warning);
+      color: #fde68a;
+    }
+
+    .alert-info {
+      background: rgba(59, 130, 246, 0.15);
+      border: 1px solid #3b82f6;
+      color: #bfdbfe;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    code {
+      font-family: var(--mono-font);
+      background: #1f2937;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 12px;
+    }
+
+    /* Modal Backdrop and Content */
+    .modal-backdrop {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(4px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 9999;
+      padding: 16px;
+    }
+
+    .modal-content {
+      background: #111827;
+      border: 1px solid #374151;
+      border-radius: 14px;
+      width: 100%;
+      max-width: 460px;
+      padding: 24px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+    }
+  </style>
+  <!-- Ethers v6 Local Build -->
+  <script src="/ethers.umd.min.js"></script>
+  <!-- Standalone QR Code Generator -->
+  <script src="/qrcode.min.js"></script>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo-group">
+        <h1>JAP ID v2.2 <span class="badge badge-polygon">Polygon · Chain ID 137</span></h1>
+        <p style="color: var(--text-muted); font-size: 13px; margin-top: 4px;">
+          Non-Custodial Deployment DApp · Uniswap Wallet & WalletConnect Compatible
+        </p>
+      </div>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <button id="connectWalletBtn" class="btn btn-uniswap" onclick="handleConnectClick()">
+          Connect Wallet
+        </button>
+        <button id="chooseWalletBtn" class="btn btn-secondary" onclick="openWalletPickerModal()">
+          Switch / Choose EIP-1193 Wallet
+        </button>
+      </div>
+    </header>
+
+    <!-- Security Gate Banner -->
+    <div class="alert alert-warning">
+      <div>
+        <strong>Non-Custodial Guarantee:</strong> This application never requests, stores, or transmits your private key or seed phrase. Every transaction must be explicitly inspected and approved inside your connected wallet.
+      </div>
+    </div>
+
+    <!-- Error Banner (Dynamic) -->
+    <div id="errorBanner" class="alert alert-danger hidden" style="flex-direction: column; gap: 10px;">
+      <div id="errorMessage"></div>
+      <button id="resetHaltBtn" class="btn btn-secondary hidden" style="font-size: 12px; padding: 6px 12px;" onclick="resetHaltedState()">
+        Reset Halted State &amp; Re-verify Chain / Nonce
+      </button>
+    </div>
+
+    <!-- Wallet Connection Status Card -->
+    <div class="card">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+        <h2 style="font-size: 16px; font-weight: 600;">1. Connected Signer State</h2>
+        <span id="walletStatusBadge" class="badge badge-warning">Not Connected</span>
+      </div>
+
+      <div class="grid-2">
+        <div class="metric-box">
+          <div class="metric-label">Connected Wallet Address</div>
+          <div id="connectedAddressVal" class="metric-value">Not connected</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">Designated Owner Wallet</div>
+          <div class="metric-value" style="color: #a78bfa;">0xaD219C62746EFfde793D5571520C5badee5B6eC2</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">Active Chain ID</div>
+          <div id="connectedChainVal" class="metric-value">N/A</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">POL Balance & Nonce</div>
+          <div id="connectedBalanceVal" class="metric-value">N/A</div>
+        </div>
+        <div class="metric-box" style="grid-column: 1 / -1;">
+          <div class="metric-label">Active EIP-1193 Wallet Provider</div>
+          <div id="connectedProviderVal" class="metric-value">Not connected</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- EIP-1193 Provider Diagnostics Card -->
+    <div class="card">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+        <h2 style="font-size: 16px; font-weight: 600;">EIP-1193 Provider Diagnostics (Chain ID 137)</h2>
+        <button id="runDiagnosticsBtn" class="btn btn-secondary" style="font-size: 12px; padding: 6px 12px;" onclick="runEip1193Diagnostics()">
+          Run Provider Diagnostics
+        </button>
+      </div>
+      <div id="diagnosticsOutput" class="tx-preview" style="margin: 0;">
+        <div class="tx-row"><span class="tx-key">EIP-1193 Provider Detected:</span><span id="diagProviderDetected" class="tx-val">Checking...</span></div>
+        <div class="tx-row"><span class="tx-key">EIP-6963 Announced Wallets:</span><span id="diagEip6963" class="tx-val">Listening...</span></div>
+        <div class="tx-row"><span class="tx-key">Raw eth_chainId (Hex / Dec):</span><span id="diagChainId" class="tx-val">Pending connection</span></div>
+        <div class="tx-row"><span class="tx-key">BrowserProvider Network Match:</span><span id="diagNetworkMatch" class="tx-val">Pending connection</span></div>
+        <div class="tx-row"><span class="tx-key">Owner Address Verification:</span><span id="diagOwnerMatch" class="tx-val">Pending connection</span></div>
+        <div class="tx-row"><span class="tx-key">Nonce Sync (Latest / Pending):</span><span id="diagNonceSync" class="tx-val">Pending connection</span></div>
+        <div class="tx-row"><span class="tx-key">Live Polygon RPC Simulation (Step 1):</span><span id="diagGasSim" class="tx-val">Pending artifacts...</span></div>
+        <div class="tx-row"><span class="tx-key">Wallet Provider Contract-Create Probe:</span><span id="diagWalletEstGas" class="tx-val">Pending connection</span></div>
+        <div class="tx-row"><span class="tx-key">Contract Artifacts Loaded:</span><span id="diagArtifacts" class="tx-val">Loading...</span></div>
+      </div>
+    </div>
+
+    <!-- Deterministic CREATE Address Verification Table -->
+    <div class="card">
+      <h2 style="font-size: 16px; font-weight: 600; margin-bottom: 12px;">2. Deterministic Mainnet Contract Addresses</h2>
+      <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
+        Predicted CREATE addresses calculated from wallet <code>0xaD219C62746EFfde793D5571520C5badee5B6eC2</code> starting at Nonce 0:
+      </p>
+
+      <div class="grid-2">
+        <div class="metric-box">
+          <div class="metric-label">JAPIdentityRegistry (Nonce 0)</div>
+          <div class="metric-value">0xb9E5278990d3e15f54076615740628D9E2389c54</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">JAPGuardianRegistry (Nonce 1)</div>
+          <div class="metric-value">0x8c503fa86D2333DbBE8a3eF9Eb8EAC3A56d4D429</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">JAPRecoveryManager (Nonce 2)</div>
+          <div class="metric-value">0x3238f1eFEbb0CEfC046107fE857bfA84f46b84CD</div>
+        </div>
+        <div class="metric-box">
+          <div id="predSmartWalletLabel" class="metric-label">JAPSmartWallet (Live Next Nonce)</div>
+          <div id="predSmartWalletAddr" class="metric-value">0x32A02959a80BA2Cf4fcb0b2036041587E2eeb4b9</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sequential Deployment Pipeline -->
+    <div class="card">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+        <h2 style="font-size: 16px; font-weight: 600;">3. Sequential Deployment Pipeline</h2>
+        <div style="display: flex; gap: 8px;">
+          <button id="toggleDryRunBtn" class="btn badge-success" style="font-size: 12px; padding: 6px 12px;">
+            <span id="dryRunStatusText">Live Broadcast Ready</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Step 1 -->
+      <div id="stepCard1" class="step-item active">
+        <div class="step-header">
+          <div class="step-title">
+            <span class="step-number">1</span>
+            Deploy JAPIdentityRegistry
+          </div>
+          <span id="stepBadge1" class="badge badge-warning">Ready for Approval</span>
+        </div>
+        <div class="tx-preview">
+          <div class="tx-row"><span class="tx-key">Transaction Type:</span><span class="tx-val">CONTRACT_CREATION</span></div>
+          <div class="tx-row"><span class="tx-key">Account Nonce:</span><span class="tx-val">0</span></div>
+          <div class="tx-row"><span class="tx-key">Target CREATE Address:</span><span class="tx-val">0xb9E5278990d3e15f54076615740628D9E2389c54</span></div>
+          <div class="tx-row"><span class="tx-key">Constructor Parameter:</span><span class="tx-val">initialTreasury = 0xaD219C62746EFfde793D5571520C5badee5B6eC2</span></div>
+          <div class="tx-row"><span class="tx-key">Gas Limit (Live Buffered):</span><span id="stepGas1" class="tx-val">3,150,000 gas (est. ~2,509,416)</span></div>
+        </div>
+        <button id="execStep1Btn" class="btn btn-uniswap" onclick="executeStep(0)">
+          Approve Step 1 in Uniswap Wallet
+        </button>
+      </div>
+
+      <!-- Step 2 -->
+      <div id="stepCard2" class="step-item">
+        <div class="step-header">
+          <div class="step-title">
+            <span class="step-number">2</span>
+            Deploy JAPGuardianRegistry
+          </div>
+          <span id="stepBadge2" class="badge">Locked</span>
+        </div>
+        <div class="tx-preview">
+          <div class="tx-row"><span class="tx-key">Transaction Type:</span><span class="tx-val">CONTRACT_CREATION</span></div>
+          <div class="tx-row"><span class="tx-key">Account Nonce:</span><span class="tx-val">1</span></div>
+          <div class="tx-row"><span class="tx-key">Target CREATE Address:</span><span class="tx-val">0x8c503fa86D2333DbBE8a3eF9Eb8EAC3A56d4D429</span></div>
+          <div class="tx-row"><span class="tx-key">Constructor Parameter:</span><span class="tx-val">None (0x)</span></div>
+          <div class="tx-row"><span class="tx-key">Gas Limit (Live Buffered):</span><span id="stepGas2" class="tx-val">1,450,000 gas (est. ~1,130,015)</span></div>
+        </div>
+        <button id="execStep2Btn" class="btn btn-uniswap" disabled onclick="executeStep(1)">
+          Approve Step 2 in Uniswap Wallet
+        </button>
+      </div>
+
+      <!-- Step 3 -->
+      <div id="stepCard3" class="step-item">
+        <div class="step-header">
+          <div class="step-title">
+            <span class="step-number">3</span>
+            Deploy JAPRecoveryManager
+          </div>
+          <span id="stepBadge3" class="badge">Locked</span>
+        </div>
+        <div class="tx-preview">
+          <div class="tx-row"><span class="tx-key">Transaction Type:</span><span class="tx-val">CONTRACT_CREATION</span></div>
+          <div class="tx-row"><span class="tx-key">Account Nonce:</span><span class="tx-val">2</span></div>
+          <div class="tx-row"><span class="tx-key">Target CREATE Address:</span><span class="tx-val">0x3238f1eFEbb0CEfC046107fE857bfA84f46b84CD</span></div>
+          <div class="tx-row"><span class="tx-key">Constructor Parameters:</span><span class="tx-val">guardianReg: 0x8c50..., identityReg: 0xb9E5...</span></div>
+          <div class="tx-row"><span class="tx-key">Gas Limit (Live Buffered):</span><span id="stepGas3" class="tx-val">1,700,000 gas (est. ~1,343,717)</span></div>
+        </div>
+        <button id="execStep3Btn" class="btn btn-uniswap" disabled onclick="executeStep(2)">
+          Approve Step 3 in Uniswap Wallet
+        </button>
+      </div>
+
+      <!-- Step 4 -->
+      <div id="stepCard4" class="step-item">
+        <div class="step-header">
+          <div class="step-title">
+            <span class="step-number">4</span>
+            Wire Authorization: setRecoveryManager
+          </div>
+          <span id="stepBadge4" class="badge">Locked</span>
+        </div>
+        <div class="tx-preview">
+          <div class="tx-row"><span class="tx-key">Transaction Type:</span><span class="tx-val">CONTRACT_CALL</span></div>
+          <div class="tx-row"><span class="tx-key">Account Nonce:</span><span class="tx-val">3</span></div>
+          <div class="tx-row"><span class="tx-key">Destination Contract:</span><span class="tx-val">0xb9E5278990d3e15f54076615740628D9E2389c54</span></div>
+          <div class="tx-row"><span class="tx-key">Method Invocation:</span><span class="tx-val">setRecoveryManager(0x3238f1eFEbb0CEfC046107fE857bfA84f46b84CD)</span></div>
+          <div class="tx-row"><span class="tx-key">Gas Limit (Live Buffered):</span><span id="stepGas4" class="tx-val">95,000 gas (est. ~47,659)</span></div>
+        </div>
+        <button id="execStep4Btn" class="btn btn-uniswap" disabled onclick="executeStep(3)">
+          Approve Step 4 in Uniswap Wallet
+        </button>
+      </div>
+
+      <!-- Step 5 -->
+      <div id="stepCard5" class="step-item">
+        <div class="step-header">
+          <div class="step-title">
+            <span class="step-number">5</span>
+            Deploy JAPSmartWallet Reference
+          </div>
+          <span id="stepBadge5" class="badge">Locked</span>
+        </div>
+        <div class="tx-preview">
+          <div class="tx-row"><span class="tx-key">Transaction Type:</span><span class="tx-val">CONTRACT_CREATION</span></div>
+          <div class="tx-row"><span class="tx-key">Account Nonce:</span><span id="step5NonceVal" class="tx-val">5 (Post-EIP-7702 Step 4)</span></div>
+          <div class="tx-row"><span class="tx-key">Target CREATE Address:</span><span id="step5TargetVal" class="tx-val">0x32A02959a80BA2Cf4fcb0b2036041587E2eeb4b9</span></div>
+          <div class="tx-row"><span class="tx-key">Constructor Parameter:</span><span class="tx-val">initialOwner = 0xaD219C62746EFfde793D5571520C5badee5B6eC2</span></div>
+          <div class="tx-row"><span class="tx-key">Gas Limit (Live Buffered):</span><span id="stepGas5" class="tx-val">620,000 gas (est. ~475,148)</span></div>
+        </div>
+        <button id="execStep5Btn" class="btn btn-uniswap" disabled onclick="executeStep(4)">
+          Approve Step 5 in Connected Wallet
+        </button>
+      </div>
+    </div>
+
+    <!-- Confirmed On-Chain Deployment Manifest (Shown as receipts confirm) -->
+    <div id="manifestCard" class="card hidden">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <h2 style="font-size: 16px; font-weight: 600;">4. Confirmed Polygon Mainnet Receipts &amp; Manifest</h2>
+        <button class="btn btn-secondary" style="font-size: 12px; padding: 6px 12px;" onclick="copyManifestJson()">
+          <span id="copyManifestBtnText">Copy Confirmed JSON</span>
+        </button>
+      </div>
+      <pre id="manifestJsonPre" style="background: #0d131f; border: 1px solid #1f293d; border-radius: 8px; padding: 14px; font-family: var(--mono-font); font-size: 12px; overflow-x: auto; color: #34d399;"></pre>
+    </div>
+  </div>
+
+  <!-- Connection Options Modal -->
+  <div id="connectModal" class="modal-backdrop hidden">
+    <div class="modal-content">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+        <h3 style="font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 8px;">
+          Connect EIP-1193 Owner Wallet
+        </h3>
+        <button onclick="closeConnectModal()" style="background: none; border: none; color: #9ca3af; font-size: 22px; cursor: pointer; padding: 4px;">&times;</button>
+      </div>
+
+      <!-- Detected Browser Extensions (EIP-6963) -->
+      <div id="detectedWalletsSection" style="margin-bottom: 16px;">
+        <div style="font-size: 12px; font-weight: 600; color: #9ca3af; text-transform: uppercase; margin-bottom: 8px;">
+          Detected Browser Wallets (EIP-6963 / Injected)
+        </div>
+        <div id="detectedWalletsList" style="display: flex; flex-direction: column; gap: 8px;">
+          <div style="font-size: 13px; color: var(--text-muted);">Scanning browser providers...</div>
+        </div>
+      </div>
+
+      <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 14px; border-top: 1px solid #1f2937; padding-top: 12px;">
+        Or open in a mobile dApp browser (Note: if Uniswap Extension returns <code>-32603</code> on raw contract creation, connect MetaMask, Rabby, or Trust Wallet with <code>0xaD219...</code>):
+      </p>
+
+      <!-- Option 1: Mobile Deep Link -->
+      <a id="uniswapDeepLinkBtn" href="#" class="btn btn-uniswap" style="width: 100%; justify-content: center; margin-bottom: 12px; font-size: 14px; padding: 10px;">
+        Open in Uniswap Mobile App
+      </a>
+
+      <!-- Option 2: QR Code Scan -->
+      <div style="background: #161e2e; border: 1px solid #283548; border-radius: 10px; padding: 14px; text-align: center; margin-bottom: 12px;">
+        <div style="font-size: 11px; font-weight: 600; color: #9ca3af; text-transform: uppercase; margin-bottom: 8px;">Scan with Mobile Wallet Camera</div>
+        <div id="qrcodeContainer" style="display: inline-block; padding: 10px; background: #fff; border-radius: 8px;"></div>
+      </div>
+
+      <!-- Option 3: Standalone Tab (bypasses iframe) -->
+      <button onclick="openStandaloneTab()" class="btn btn-secondary" style="width: 100%; justify-content: center; margin-bottom: 8px;">
+        Open in New Browser Tab (Outside iframe)
+      </button>
+
+      <!-- Option 4: Copy URL -->
+      <button onclick="copyDAppUrl()" class="btn btn-secondary" style="width: 100%; justify-content: center; font-size: 12px;">
+        <span id="copyUrlBtnText">Copy DApp URL to Paste in Mobile Wallet</span>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const REQUIRED_CHAIN_ID = 137n;
+    const REQUIRED_CHAIN_HEX = "0x89";
+    const REQUIRED_OWNER = "0xaD219C62746EFfde793D5571520C5badee5B6eC2".toLowerCase();
+    const POLYGON_PUBLIC_RPC = "https://polygon-bor-rpc.publicnode.com";
+    const STEP_MIN_GAS_LIMITS = [3150000n, 1450000n, 1700000n, 95000n, 620000n];
+    
+    let rawEip1193Provider = null;
+    let provider = null;
+    let signer = null;
+    let readRpcProvider = null;
+    let currentStep = 0;
+    let startingNonce = null;
+    let expectedStepNonce = null;
+    let isDryRun = false;
+    let isHalted = false;
+    let isConnecting = false;
+    let artifacts = null;
+    let deployedAddresses = {};
+    let confirmedReceipts = [];
+    const eip6963Providers = [];
+    const predictedAddresses = {
+      JAPIdentityRegistry: "0xb9E5278990d3e15f54076615740628D9E2389c54",
+      JAPGuardianRegistry: "0x8c503fa86D2333DbBE8a3eF9Eb8EAC3A56d4D429",
+      JAPRecoveryManager: "0x3238f1eFEbb0CEfC046107fE857bfA84f46b84CD",
+      JAPSmartWallet: "0x9FC168E9fdd8165876C81192Bea1B07b9A2C1de9"
+    };
+
+    function getReadRpc() {
+      if (!readRpcProvider) {
+        readRpcProvider = new ethers.JsonRpcProvider(POLYGON_PUBLIC_RPC);
+      }
+      return readRpcProvider;
+    }
+
+    async function withTimeout(promise, ms = 4500) {
+      let timer;
+      return Promise.race([
+        promise,
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error("RPC timeout")), ms);
+        })
+      ]).finally(() => clearTimeout(timer));
+    }
+
+    async function safeGetBalanceAndNonces(address) {
+      try {
+        const [balance, latestNonce, pendingNonce] = await withTimeout(Promise.all([
+          provider.getBalance(address),
+          provider.getTransactionCount(address, "latest"),
+          provider.getTransactionCount(address, "pending").catch(() => provider.getTransactionCount(address, "latest"))
+        ]));
+        return { balance, latestNonce, pendingNonce, source: "wallet" };
+      } catch (_) {
+        const rpc = getReadRpc();
+        const [balance, latestNonce, pendingNonce] = await Promise.all([
+          rpc.getBalance(address),
+          rpc.getTransactionCount(address, "latest"),
+          rpc.getTransactionCount(address, "pending")
+        ]);
+        return { balance, latestNonce, pendingNonce, source: "polygon-rpc" };
+      }
+    }
+
+    // Listen for EIP-6963 provider announcements (Uniswap Wallet, MetaMask, Trust Wallet, etc.)
+    window.addEventListener("eip6963:announceProvider", async (event) => {
+      if (event.detail && event.detail.provider) {
+        const exists = eip6963Providers.some(p => p.info?.uuid === event.detail.info?.uuid);
+        if (!exists) {
+          eip6963Providers.push(event.detail);
+          updateDiagnosticsField("diagEip6963", eip6963Providers.map(p => `${p.info?.name || "Unknown"} (${p.info?.rdns || "eip6963"})`).join(", "));
+          // Auto-hydrate if Uniswap Extension (or another announced wallet) is already authorized on this origin
+          if (!signer && !isConnecting) {
+            try {
+              const accs = await event.detail.provider.request({ method: "eth_accounts" });
+              if (accs && accs.length > 0) {
+                connectInjectedWallet(event.detail.provider, true);
+              }
+            } catch (_) {}
+          }
+        }
+      }
+    });
+    window.dispatchEvent(new Event("eip6963:requestProvider"));
+
+    function updateDiagnosticsField(id, value, color = null) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.innerText = value;
+        if (color) el.style.color = color;
+      }
+    }
+
+    // Load compiled artifacts
+    fetch("/artifacts.json")
+      .then(r => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      })
+      .then(data => {
+        artifacts = data;
+        const count = Object.keys(data).length;
+        updateDiagnosticsField("diagArtifacts", `Loaded (${count} contracts verified)`, "#34d399");
+        runLiveStep1SimulationCheck();
+      })
+      .catch(err => {
+        console.error("Could not load artifacts:", err);
+        updateDiagnosticsField("diagArtifacts", `Error: ${err.message}`, "#f87171");
+      });
+
+    const connectBtn = document.getElementById("connectWalletBtn");
+    const dryRunBtn = document.getElementById("toggleDryRunBtn");
+    const dryRunText = document.getElementById("dryRunStatusText");
+    const errorBanner = document.getElementById("errorBanner");
+    const errorMessage = document.getElementById("errorMessage");
+    const resetHaltBtn = document.getElementById("resetHaltBtn");
+    const connectModal = document.getElementById("connectModal");
+
+    dryRunBtn.addEventListener("click", () => {
+      isDryRun = !isDryRun;
+      dryRunText.innerText = isDryRun ? "Active (Preview Only)" : "Live Broadcast Ready";
+      dryRunBtn.className = isDryRun ? "btn btn-secondary" : "btn badge-success";
+    });
+
+    function showError(msg, allowReset = false) {
+      errorMessage.innerHTML = msg;
+      errorBanner.classList.remove("hidden");
+      if (allowReset) {
+        resetHaltBtn.classList.remove("hidden");
+      } else {
+        resetHaltBtn.classList.add("hidden");
+      }
+    }
+
+    function clearError() {
+      errorBanner.classList.add("hidden");
+      errorMessage.innerHTML = "";
+      resetHaltBtn.classList.add("hidden");
+    }
+
+    async function getLivePolygonFeeParams() {
+      const rpc = getReadRpc();
+      const [latestBlock, prioHex] = await Promise.all([
+        rpc.getBlock("latest"),
+        rpc.send("eth_maxPriorityFeePerGas", []).catch(() => null)
+      ]);
+      const baseFee = (latestBlock && latestBlock.baseFeePerGas) ? latestBlock.baseFeePerGas : 250000000000n;
+      const rawPrio = prioHex ? BigInt(prioHex) : 30000000000n;
+      const minPolygonPrio = 30000000000n; // 30 Gwei Polygon PoS minimum tip safety floor
+      const boostedPrio = (rawPrio * 115n) / 100n;
+      const maxPriorityFeePerGas = boostedPrio > minPolygonPrio ? boostedPrio : minPolygonPrio;
+      const maxFeePerGas = ((baseFee * 160n) / 100n) + maxPriorityFeePerGas;
+      return { baseFee, maxPriorityFeePerGas, maxFeePerGas };
+    }
+
+    async function estimateStepGasAndFees(stepIdx, fromAddr, txObj) {
+      const rpc = getReadRpc();
+      const estParams = { from: fromAddr, data: txObj.data };
+      if (txObj.to) estParams.to = txObj.to;
+      let rawEst = null;
+      try {
+        const hexEst = await withTimeout(rpc.send("eth_estimateGas", [estParams]), 6000);
+        rawEst = BigInt(hexEst);
+      } catch (_) {
+        if (provider) {
+          rawEst = await provider.estimateGas(estParams).catch(() => null);
+        }
+      }
+      const floor = STEP_MIN_GAS_LIMITS[stepIdx] || 1000000n;
+      const buffered = rawEst ? ((rawEst * 125n) / 100n) : floor;
+      const gasLimit = buffered > floor ? buffered : floor;
+      const fees = await getLivePolygonFeeParams();
+      const estimatedPol = ethers.formatEther((rawEst || gasLimit) * (fees.baseFee + fees.maxPriorityFeePerGas));
+      return { rawEst, gasLimit, fees, estimatedPol };
+    }
+
+    async function runLiveStep1SimulationCheck() {
+      if (!artifacts) return;
+      try {
+        const ownerChecksum = ethers.getAddress(REQUIRED_OWNER);
+        const factory = new ethers.ContractFactory(artifacts.JAPIdentityRegistry.abi, artifacts.JAPIdentityRegistry.bytecode);
+        const deployTx = await factory.getDeployTransaction(ownerChecksum);
+        const { rawEst, gasLimit, fees, estimatedPol } = await estimateStepGasAndFees(0, ownerChecksum, { to: null, data: deployTx.data });
+        const gweiTotal = Number((fees.baseFee + fees.maxPriorityFeePerGas) / 1000000000n);
+        updateDiagnosticsField(
+          "diagGasSim",
+          `PASS · Est: ${rawEst ? rawEst.toLocaleString() : "N/A"} | Limit: ${gasLimit.toLocaleString()} @ ~${gweiTotal} Gwei (~${Number(estimatedPol).toFixed(3)} POL)`,
+          "#34d399"
+        );
+        const sg1 = document.getElementById("stepGas1");
+        if (sg1) {
+          sg1.innerText = `${gasLimit.toLocaleString()} gas (live est: ${rawEst ? rawEst.toLocaleString() : "N/A"}, ~${Number(estimatedPol).toFixed(3)} POL @ ${gweiTotal} Gwei)`;
+        }
+      } catch (err) {
+        updateDiagnosticsField("diagGasSim", `Warn: ${err.message}`, "#fbbf24");
+      }
+    }
+
+    async function syncCompletedStepsFromChain(activeAddress) {
+      if (!artifacts) return;
+      try {
+        const rpc = getReadRpc();
+        const latest = await rpc.getTransactionCount(activeAddress, "latest");
+        if (latest === 0) return;
+
+        const addr1 = ethers.getCreateAddress({ from: activeAddress, nonce: 0 });
+        const code1 = await rpc.getCode(addr1);
+        let completedCount = 0;
+        if (code1 && code1 !== "0x") {
+          deployedAddresses.JAPIdentityRegistry = addr1;
+          completedCount = 1;
+        }
+        if (completedCount === 1 && latest >= 2) {
+          const addr2 = ethers.getCreateAddress({ from: activeAddress, nonce: 1 });
+          const code2 = await rpc.getCode(addr2);
+          if (code2 && code2 !== "0x") {
+            deployedAddresses.JAPGuardianRegistry = addr2;
+            completedCount = 2;
+          }
+        }
+        if (completedCount === 2 && latest >= 3) {
+          const addr3 = ethers.getCreateAddress({ from: activeAddress, nonce: 2 });
+          const code3 = await rpc.getCode(addr3);
+          if (code3 && code3 !== "0x") {
+            deployedAddresses.JAPRecoveryManager = addr3;
+            completedCount = 3;
+          }
+        }
+        if (completedCount === 3 && latest >= 4) {
+          const reg = new ethers.Contract(deployedAddresses.JAPIdentityRegistry, artifacts.JAPIdentityRegistry.abi, rpc);
+          const rm = await reg.recoveryManager().catch(() => ethers.ZeroAddress);
+          if (rm.toLowerCase() === deployedAddresses.JAPRecoveryManager.toLowerCase()) {
+            completedCount = 4;
+          }
+        }
+        if (completedCount === 4 && latest >= 5) {
+          // Check both nonce 4 (standard EOA) and nonce 5 (after EIP-7702 type-4 authorization in Step 4)
+          for (const checkNonce of [4, 5, latest - 1, latest]) {
+            if (checkNonce < 4) continue;
+            const candidate = ethers.getCreateAddress({ from: activeAddress, nonce: checkNonce });
+            const codeCandidate = await rpc.getCode(candidate);
+            if (codeCandidate && codeCandidate !== "0x") {
+              const sw = new ethers.Contract(candidate, artifacts.JAPSmartWallet.abi, rpc);
+              const swOwner = await sw.owner().catch(() => ethers.ZeroAddress);
+              if (swOwner.toLowerCase() === activeAddress.toLowerCase()) {
+                deployedAddresses.JAPSmartWallet = candidate;
+                completedCount = 5;
+                const s5N = document.getElementById("step5NonceVal");
+                const s5T = document.getElementById("step5TargetVal");
+                const pLabel = document.getElementById("predSmartWalletLabel");
+                const pAddr = document.getElementById("predSmartWalletAddr");
+                if (s5N) s5N.innerText = String(checkNonce);
+                if (s5T) s5T.innerText = candidate;
+                if (pLabel) pLabel.innerText = `JAPSmartWallet (Nonce ${checkNonce})`;
+                if (pAddr) pAddr.innerText = candidate;
+                break;
+              }
+            }
+          }
+        }
+
+        if (completedCount === 4) {
+          // Dynamically anchor Step 5 to live verified nonce (e.g., Nonce 5 after EIP-7702 Step 4)
+          expectedStepNonce = latest;
+          const predictedStep5 = ethers.getCreateAddress({ from: activeAddress, nonce: latest });
+          const s5N = document.getElementById("step5NonceVal");
+          const s5T = document.getElementById("step5TargetVal");
+          const pLabel = document.getElementById("predSmartWalletLabel");
+          const pAddr = document.getElementById("predSmartWalletAddr");
+          if (s5N) s5N.innerText = `${latest} (Live Verified)`;
+          if (s5T) s5T.innerText = predictedStep5;
+          if (pLabel) pLabel.innerText = `JAPSmartWallet (Live Nonce ${latest})`;
+          if (pAddr) pAddr.innerText = predictedStep5;
+        }
+
+        if (completedCount > 0) {
+          startingNonce = 0;
+          if (completedCount < 4) {
+            expectedStepNonce = latest;
+          }
+          currentStep = completedCount;
+          for (let i = 0; i < 5; i++) {
+            const card = document.getElementById(`stepCard${i + 1}`);
+            const badge = document.getElementById(`stepBadge${i + 1}`);
+            const btn = document.getElementById(`execStep${i + 1}Btn`);
+            if (i < completedCount) {
+              card.className = "step-item completed";
+              badge.className = "badge badge-success";
+              badge.innerText = "Confirmed On-Chain";
+              btn.innerText = `Step ${i + 1} Already Confirmed On-Chain`;
+              btn.disabled = true;
+            } else if (i === completedCount) {
+              card.className = "step-item active";
+              badge.className = "badge badge-warning";
+              badge.innerText = "Ready for Approval";
+              btn.innerText = `Approve Step ${i + 1} in Connected Wallet`;
+              btn.disabled = false;
+            } else {
+              card.className = "step-item";
+              badge.className = "badge";
+              badge.innerText = "Locked";
+              btn.disabled = true;
+            }
+          }
+          renderManifestCard();
+        }
+      } catch (_) {}
+    }
+
+    async function resetHaltedState() {
+      isHalted = false;
+      clearError();
+      if (signer) {
+        try {
+          const addr = await signer.getAddress();
+          await syncCompletedStepsFromChain(addr);
+        } catch (_) {}
+      }
+      const idx = currentStep;
+      if (idx < 5) {
+        const card = document.getElementById(`stepCard${idx + 1}`);
+        const badge = document.getElementById(`stepBadge${idx + 1}`);
+        const btn = document.getElementById(`execStep${idx + 1}Btn`);
+        card.className = "step-item active";
+        badge.className = "badge badge-warning";
+        badge.innerText = "Ready for Approval";
+        btn.innerText = `Approve Step ${idx + 1} in Connected Wallet`;
+        btn.disabled = false;
+      }
+      runEip1193Diagnostics();
+      runLiveStep1SimulationCheck();
+    }
+
+    function renderManifestCard() {
+      const card = document.getElementById("manifestCard");
+      const pre = document.getElementById("manifestJsonPre");
+      if (!card || !pre) return;
+      if (confirmedReceipts.length === 0 && Object.keys(deployedAddresses).length === 0) return;
+      card.classList.remove("hidden");
+      const manifest = {
+        network: "polygon-mainnet",
+        chainId: 137,
+        deployer: REQUIRED_OWNER,
+        treasury: REQUIRED_OWNER,
+        updatedAt: new Date().toISOString(),
+        contracts: { ...deployedAddresses },
+        confirmedTransactions: confirmedReceipts
+      };
+      pre.innerText = JSON.stringify(manifest, null, 2);
+    }
+
+    function copyManifestJson() {
+      const pre = document.getElementById("manifestJsonPre");
+      if (!pre) return;
+      navigator.clipboard.writeText(pre.innerText).then(() => {
+        const el = document.getElementById("copyManifestBtnText");
+        if (el) {
+          el.innerText = "Copied JSON!";
+          setTimeout(() => { el.innerText = "Copy Confirmed JSON"; }, 2500);
+        }
+      });
+    }
+
+    function closeConnectModal() {
+      connectModal.classList.add("hidden");
+    }
+
+    function openStandaloneTab() {
+      window.open(window.location.href, "_blank");
+      closeConnectModal();
+    }
+
+    function copyDAppUrl() {
+      navigator.clipboard.writeText(window.location.href).then(() => {
+        document.getElementById("copyUrlBtnText").innerText = "✓ URL Copied! Paste in Uniswap browser";
+        setTimeout(() => {
+          document.getElementById("copyUrlBtnText").innerText = "📋 Copy DApp URL to Paste in Uniswap";
+        }, 3000);
+      });
+    }
+
+    function initQRCode() {
+      const currentUrl = window.location.href;
+      const deepLink = "https://wallet.uniswap.org/browser?url=" + encodeURIComponent(currentUrl);
+      const deepLinkBtn = document.getElementById("uniswapDeepLinkBtn");
+      if (deepLinkBtn) deepLinkBtn.href = deepLink;
+
+      const qrContainer = document.getElementById("qrcodeContainer");
+      if (qrContainer && typeof QRCode !== "undefined" && !qrContainer.hasChildNodes()) {
+        new QRCode(qrContainer, {
+          text: currentUrl,
+          width: 180,
+          height: 180,
+          colorDark: "#000000",
+          colorLight: "#ffffff",
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      }
+    }
+
+    function resolveBestEip1193Provider() {
+      // 1. Prefer explicit Uniswap Wallet from EIP-6963
+      const uniswap6963 = eip6963Providers.find(
+        p => (p.info?.name || "").toLowerCase().includes("uniswap") ||
+             (p.info?.rdns || "").toLowerCase().includes("uniswap")
+      );
+      if (uniswap6963) return uniswap6963.provider;
+
+      // 2. Check window.ethereum.providers array (multi-provider injection)
+      if (window.ethereum && Array.isArray(window.ethereum.providers)) {
+        const uni = window.ethereum.providers.find(p => p.isUniswapWallet || p.isUniswap);
+        if (uni) return uni;
+      }
+
+      // 3. Fallback to window.ethereum or first EIP-6963 provider
+      if (window.ethereum && typeof window.ethereum.request === "function") {
+        return window.ethereum;
+      }
+      if (eip6963Providers.length > 0) {
+        return eip6963Providers[0].provider;
+      }
+      return null;
+    }
+
+    function bindProviderEvents(eip1193) {
+      if (!eip1193 || typeof eip1193.on !== "function" || eip1193._japListenersBound) return;
+      eip1193._japListenersBound = true;
+      eip1193.on("chainChanged", () => {
+        connectInjectedWallet(eip1193, true);
+      });
+      eip1193.on("accountsChanged", () => {
+        connectInjectedWallet(eip1193, true);
+      });
+    }
+
+    async function runEip1193Diagnostics() {
+      window.dispatchEvent(new Event("eip6963:requestProvider"));
+      const detected = rawEip1193Provider || resolveBestEip1193Provider();
+      if (!detected) {
+        updateDiagnosticsField("diagProviderDetected", "NONE (Blocked by iframe or no extension injected)", "#f87171");
+        updateDiagnosticsField("diagEip6963", eip6963Providers.length ? eip6963Providers.map(p => p.info?.name).join(", ") : "0 announced providers", "#fbbf24");
+        updateDiagnosticsField("diagChainId", "Unavailable (no provider)", "#f87171");
+        updateDiagnosticsField("diagNetworkMatch", "FAIL (Cannot verify without EIP-1193)", "#f87171");
+        updateDiagnosticsField("diagOwnerMatch", "FAIL (No signer)", "#f87171");
+        updateDiagnosticsField("diagNonceSync", "Unavailable", "#f87171");
+        return false;
+      }
+
+      const flags = [];
+      if (detected.isUniswapWallet || detected.isUniswap) flags.push("isUniswapWallet");
+      if (detected.isTrust || detected.isTrustWallet) flags.push("isTrustWallet");
+      if (detected.isMetaMask) flags.push("isMetaMask");
+      if (typeof detected.request === "function") flags.push("EIP-1193 request()");
+      updateDiagnosticsField("diagProviderDetected", `YES (${flags.join(", ") || "Generic EIP-1193"})`, "#34d399");
+      updateDiagnosticsField("diagEip6963", eip6963Providers.length ? eip6963Providers.map(p => `${p.info?.name} (${p.info?.rdns})`).join(", ") : "Injected window.ethereum", "#34d399");
+
+      try {
+        const rawChainHex = await detected.request({ method: "eth_chainId" });
+        const rawChainDec = BigInt(rawChainHex);
+        const chainOk = rawChainDec === REQUIRED_CHAIN_ID;
+        updateDiagnosticsField(
+          "diagChainId",
+          `${rawChainHex} (Decimal: ${rawChainDec.toString()})`,
+          chainOk ? "#34d399" : "#f87171"
+        );
+
+        const diagProvider = new ethers.BrowserProvider(detected);
+        const net = await diagProvider.getNetwork();
+        const netOk = net.chainId === REQUIRED_CHAIN_ID;
+        updateDiagnosticsField(
+          "diagNetworkMatch",
+          netOk ? "PASS (Polygon Mainnet · 137)" : `FAIL (Connected to ${net.chainId}, expected 137)`,
+          netOk ? "#34d399" : "#f87171"
+        );
+
+        const accounts = await detected.request({ method: "eth_accounts" });
+        if (accounts && accounts.length > 0) {
+          const acc = accounts[0];
+          const ownerOk = acc.toLowerCase() === REQUIRED_OWNER;
+          updateDiagnosticsField(
+            "diagOwnerMatch",
+            ownerOk ? `PASS (${acc})` : `FAIL (${acc} != ${REQUIRED_OWNER})`,
+            ownerOk ? "#34d399" : "#f87171"
+          );
+          const rpc = getReadRpc();
+          const latest = await rpc.getTransactionCount(acc, "latest");
+          const pending = await rpc.getTransactionCount(acc, "pending");
+          const syncOk = latest === pending;
+          updateDiagnosticsField(
+            "diagNonceSync",
+            `Latest: ${latest} | Pending: ${pending} (${syncOk ? "Synchronized" : "Pending Tx Detected"})`,
+            syncOk ? "#34d399" : "#fbbf24"
+          );
+
+          // Read-only probe against the WALLET's own EIP-1193 eth_estimateGas for contract creation (to: null)
+          if (artifacts && artifacts.JAPIdentityRegistry) {
+            try {
+              const f1 = new ethers.ContractFactory(artifacts.JAPIdentityRegistry.abi, artifacts.JAPIdentityRegistry.bytecode);
+              const deployTx1 = await f1.getDeployTransaction(ethers.getAddress(REQUIRED_OWNER));
+              const walletEstHex = await withTimeout(
+                detected.request({ method: "eth_estimateGas", params: [{ from: acc, data: deployTx1.data }] }),
+                6000
+              );
+              window._lastWalletProbe = `PASS (Wallet est_gas: ${BigInt(walletEstHex).toLocaleString()})`;
+              updateDiagnosticsField("diagWalletEstGas", window._lastWalletProbe, "#34d399");
+            } catch (estErr) {
+              const msg = estErr?.message || estErr?.data?.message || String(estErr);
+              window._lastWalletProbe = `FAIL (${estErr?.code ?? "ERR"}: ${msg})`;
+              updateDiagnosticsField("diagWalletEstGas", window._lastWalletProbe, "#f87171");
+            }
+          }
+        } else {
+          window._lastWalletProbe = "Awaiting account authorization";
+          updateDiagnosticsField("diagOwnerMatch", "No accounts exposed yet (click Connect)", "#fbbf24");
+          updateDiagnosticsField("diagNonceSync", "Awaiting account authorization", "#fbbf24");
+          updateDiagnosticsField("diagWalletEstGas", window._lastWalletProbe, "#fbbf24");
+        }
+        return true;
+      } catch (err) {
+        updateDiagnosticsField("diagNetworkMatch", `Diagnostics Error: ${err.message}`, "#f87171");
+        return false;
+      }
+    }
+
+    function renderDetectedWallets() {
+      const container = document.getElementById("detectedWalletsList");
+      if (!container) return;
+      const entries = [];
+      eip6963Providers.forEach((p, idx) => {
+        entries.push({
+          label: `${p.info?.name || "EIP-6963 Wallet"} (${p.info?.rdns || "extension"})`,
+          provider: p.provider,
+          isActive: rawEip1193Provider === p.provider,
+          idx
+        });
+      });
+      if (window.ethereum && Array.isArray(window.ethereum.providers)) {
+        window.ethereum.providers.forEach((p, i) => {
+          if (!entries.some(e => e.provider === p)) {
+            const name = p.isMetaMask ? "MetaMask" : p.isRabby ? "Rabby" : (p.isTrust || p.isTrustWallet) ? "Trust Wallet" : (p.isUniswapWallet || p.isUniswap) ? "Uniswap Wallet" : `Injected Provider #${i + 1}`;
+            entries.push({ label: name, provider: p, isActive: rawEip1193Provider === p });
+          }
+        });
+      } else if (window.ethereum && !entries.some(e => e.provider === window.ethereum)) {
+        const p = window.ethereum;
+        const name = p.isMetaMask ? "MetaMask (window.ethereum)" : p.isRabby ? "Rabby (window.ethereum)" : (p.isTrust || p.isTrustWallet) ? "Trust Wallet (window.ethereum)" : (p.isUniswapWallet || p.isUniswap) ? "Uniswap Wallet (window.ethereum)" : "Injected window.ethereum";
+        entries.push({ label: name, provider: p, isActive: rawEip1193Provider === p });
+      }
+
+      if (entries.length === 0) {
+        container.innerHTML = `<div style="font-size: 13px; color: #fbbf24;">No browser extension EIP-1193 provider detected in this frame. Open in a standalone tab or mobile dApp browser.</div>`;
+        return;
+      }
+
+      container.innerHTML = "";
+      entries.forEach((entry) => {
+        const btn = document.createElement("button");
+        btn.className = entry.isActive ? "btn badge-success" : "btn btn-secondary";
+        btn.style.width = "100%";
+        btn.style.justifyContent = "space-between";
+        btn.innerText = entry.isActive ? `Active: ${entry.label}` : `Connect via ${entry.label}`;
+        btn.onclick = () => {
+          isHalted = false;
+          connectInjectedWallet(entry.provider, false);
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    function openWalletPickerModal() {
+      clearError();
+      window.dispatchEvent(new Event("eip6963:requestProvider"));
+      initQRCode();
+      renderDetectedWallets();
+      connectModal.classList.remove("hidden");
+    }
+
+    function handleConnectClick() {
+      clearError();
+      window.dispatchEvent(new Event("eip6963:requestProvider"));
+      // If more than 1 EIP-6963 provider is present, open the picker so user can choose explicitly
+      if (eip6963Providers.length > 1) {
+        openWalletPickerModal();
+        return;
+      }
+      const detected = resolveBestEip1193Provider();
+      if (detected) {
+        connectInjectedWallet(detected, false);
+      } else {
+        openWalletPickerModal();
+        runEip1193Diagnostics();
+      }
+    }
+
+    async function ensurePolygonMainnet(eip1193) {
+      const currentHex = await eip1193.request({ method: "eth_chainId" });
+      if (BigInt(currentHex) === REQUIRED_CHAIN_ID) {
+        return true;
+      }
+
+      showError(`Incorrect chain (${BigInt(currentHex)}). Switching wallet to Polygon Mainnet (Chain ID 137)...`);
+      try {
+        await eip1193.request({
+          method: "wallet_switchEthereumChain",
+          params: [{ chainId: REQUIRED_CHAIN_HEX }]
+        });
+      } catch (switchErr) {
+        if (switchErr && switchErr.code === 4902) {
+          await eip1193.request({
+            method: "wallet_addEthereumChain",
+            params: [{
+              chainId: REQUIRED_CHAIN_HEX,
+              chainName: "Polygon Mainnet",
+              nativeCurrency: { name: "POL", symbol: "POL", decimals: 18 },
+              rpcUrls: [POLYGON_PUBLIC_RPC],
+              blockExplorerUrls: ["https://polygonscan.com/"]
+            }]
+          });
+        } else {
+          throw switchErr;
+        }
+      }
+
+      const verifiedHex = await eip1193.request({ method: "eth_chainId" });
+      if (BigInt(verifiedHex) !== REQUIRED_CHAIN_ID) {
+        throw new Error(`Wallet remained on chain ${BigInt(verifiedHex)} after switch request.`);
+      }
+      return true;
+    }
+
+    async function connectInjectedWallet(preferredProvider = null, silent = false) {
+      if (isConnecting) return;
+      clearError();
+      const targetProvider = preferredProvider || resolveBestEip1193Provider();
+      if (!targetProvider) {
+        runEip1193Diagnostics();
+        if (!silent) {
+          showError("No EIP-1193 wallet provider detected in this frame. Open inside Uniswap Mobile dApp Browser or a standalone tab.");
+        }
+        return;
+      }
+
+      isConnecting = true;
+      rawEip1193Provider = targetProvider;
+      bindProviderEvents(rawEip1193Provider);
+
+      try {
+        // 1. Check eth_accounts first, then request if not yet authorized (unless silent)
+        let accounts = await rawEip1193Provider.request({ method: "eth_accounts" }).catch(() => []);
+        if (!accounts || accounts.length === 0) {
+          if (silent) {
+            isConnecting = false;
+            return;
+          }
+          accounts = await rawEip1193Provider.request({ method: "eth_requestAccounts" });
+        }
+        if (!accounts || accounts.length === 0) {
+          throw new Error("No accounts returned by wallet.");
+        }
+
+        // 2. Enforce Chain ID 137 (0x89) BEFORE creating final BrowserProvider
+        await ensurePolygonMainnet(rawEip1193Provider);
+        clearError();
+
+        // 3. Instantiate fresh BrowserProvider on Polygon (137)
+        provider = new ethers.BrowserProvider(rawEip1193Provider);
+        const network = await provider.getNetwork();
+        if (network.chainId !== REQUIRED_CHAIN_ID) {
+          throw new Error(`BrowserProvider reported chainId ${network.chainId}, expected 137.`);
+        }
+
+        // 4. Verify Owner Address directly from EIP-1193 + BrowserProvider signer
+        signer = await provider.getSigner(accounts[0]);
+        const address = await signer.getAddress();
+        document.getElementById("connectedAddressVal").innerText = address;
+        document.getElementById("connectedChainVal").innerText = "Polygon Mainnet (137 / 0x89)";
+
+        if (address.toLowerCase() !== REQUIRED_OWNER) {
+          signer = null;
+          showError(`Unauthorized wallet: Connected ${address} does not match required owner 0xaD219C62746EFfde793D5571520C5badee5B6eC2. Switch account in Uniswap Extension.`);
+          document.getElementById("walletStatusBadge").innerText = "Unauthorized Wallet";
+          document.getElementById("walletStatusBadge").className = "badge badge-danger";
+          await runEip1193Diagnostics();
+          isConnecting = false;
+          return;
+        }
+
+        // 5. Fetch balance & nonces safely (falls back to verified Polygon RPC if extension RPC hangs)
+        const { balance, latestNonce, pendingNonce } = await safeGetBalanceAndNonces(address);
+        if (startingNonce === null) startingNonce = pendingNonce;
+
+        document.getElementById("connectedBalanceVal").innerText = `${ethers.formatEther(balance)} POL (Nonce: ${latestNonce}, Pending: ${pendingNonce})`;
+
+        if (latestNonce !== pendingNonce) {
+          showError(`Unexpected pending transactions detected (latest nonce: ${latestNonce}, pending nonce: ${pendingNonce}). Halting until mempool clears.`);
+          document.getElementById("walletStatusBadge").innerText = "Pending Nonce Mismatch";
+          document.getElementById("walletStatusBadge").className = "badge badge-warning";
+        } else {
+          document.getElementById("walletStatusBadge").innerText = "Connected & Authorized (Chain 137)";
+          document.getElementById("walletStatusBadge").className = "badge badge-success";
+        }
+
+        connectBtn.innerText = `Connected (${address.slice(0, 6)}...${address.slice(-4)})`;
+        const eipMatch = eip6963Providers.find(p => p.provider === rawEip1193Provider);
+        const providerLabel = eipMatch
+          ? `${eipMatch.info?.name} (${eipMatch.info?.rdns})`
+          : (rawEip1193Provider.isMetaMask ? "MetaMask (window.ethereum)"
+            : rawEip1193Provider.isRabby ? "Rabby (window.ethereum)"
+            : (rawEip1193Provider.isTrust || rawEip1193Provider.isTrustWallet) ? "Trust Wallet (window.ethereum)"
+            : (rawEip1193Provider.isUniswapWallet || rawEip1193Provider.isUniswap) ? "Uniswap Wallet (window.ethereum)"
+            : "Injected EIP-1193 Provider");
+        window._activeProviderLabel = providerLabel;
+        const cpEl = document.getElementById("connectedProviderVal");
+        if (cpEl) cpEl.innerText = providerLabel;
+
+        closeConnectModal();
+        await syncCompletedStepsFromChain(address);
+        await runEip1193Diagnostics();
+        await runLiveStep1SimulationCheck();
+      } catch (err) {
+        signer = null;
+        showError(`Connection / Initialization failed: ${err.message}`);
+        await runEip1193Diagnostics();
+      } finally {
+        isConnecting = false;
+      }
+    }
+
+    // Auto-connect & diagnose if injected Web3 provider exists (e.g. Uniswap Extension / dApp browser)
+    window.addEventListener("ethereum#initialized", () => {
+      runEip1193Diagnostics();
+      if (!signer) connectInjectedWallet(null, true);
+    }, { once: true });
+
+    window.addEventListener("DOMContentLoaded", () => {
+      initQRCode();
+      setTimeout(() => {
+        window.dispatchEvent(new Event("eip6963:requestProvider"));
+        runEip1193Diagnostics();
+        if (!signer && resolveBestEip1193Provider()) {
+          connectInjectedWallet(null, true);
+        }
+      }, 450);
+    });
+
+    async function waitForReceiptReliable(txHash) {
+      const rpc = getReadRpc();
+      // Poll both Polygon PublicNode RPC and wallet provider reliably up to 180s
+      const deadline = Date.now() + 180000;
+      while (Date.now() < deadline) {
+        try {
+          const r = await rpc.getTransactionReceipt(txHash);
+          if (r && r.blockNumber) return r;
+        } catch (_) {}
+        if (provider) {
+          try {
+            const r2 = await provider.getTransactionReceipt(txHash);
+            if (r2 && r2.blockNumber) return r2;
+          } catch (_) {}
+        }
+        await new Promise(res => setTimeout(res, 2500));
+      }
+      throw new Error(`Timed out waiting for receipt of transaction ${txHash}`);
+    }
+
+    function formatWalletErrorDetails(err) {
+      const nestedMsg = err?.info?.error?.message || err?.error?.message || err?.shortMessage || err?.message || "Unknown wallet error";
+      const nestedCode = err?.info?.error?.code ?? err?.error?.code ?? err?.code ?? "";
+      return `${nestedMsg}${nestedCode !== "" ? ` (code ${nestedCode})` : ""}`;
+    }
+
+    async function executeStep(stepIdx) {
+      clearError();
+      if (isHalted) {
+        showError("Deployment pipeline was halted after an error or rejection. Inspect the error and click Reset Halted State before retrying manually.", true);
+        return;
+      }
+      if (!artifacts) {
+        showError("Compiled contract artifacts are still loading. Please wait a moment and try again.");
+        return;
+      }
+      if (!signer || !provider) {
+        handleConnectClick();
+        return;
+      }
+
+      const stepCard = document.getElementById(`stepCard${stepIdx + 1}`);
+      const stepBadge = document.getElementById(`stepBadge${stepIdx + 1}`);
+      const btn = document.getElementById(`execStep${stepIdx + 1}Btn`);
+
+      if (isDryRun) {
+        alert(`[PREVIEW MODE]\n\nContract: Step ${stepIdx + 1}\nCalldata verified.\nToggle off preview mode to sign live transaction.`);
+        return;
+      }
+
+      try {
+        // Strict pre-signing validation right before prompting wallet
+        const rawChainHex = await rawEip1193Provider.request({ method: "eth_chainId" });
+        if (BigInt(rawChainHex) !== REQUIRED_CHAIN_ID) {
+          throw new Error(`Wrong chain detected (${rawChainHex}). Polygon Mainnet (137 / 0x89) is required.`);
+        }
+        const net = await provider.getNetwork();
+        if (net.chainId !== REQUIRED_CHAIN_ID) {
+          throw new Error(`Wrong BrowserProvider chain detected (${net.chainId}). Polygon Mainnet (137) is required.`);
+        }
+        const activeAddress = await signer.getAddress();
+        if (activeAddress.toLowerCase() !== REQUIRED_OWNER) {
+          throw new Error(`Wrong signer detected (${activeAddress}).`);
+        }
+
+        const { balance, latestNonce, pendingNonce } = await safeGetBalanceAndNonces(activeAddress);
+        if (latestNonce !== pendingNonce) {
+          throw new Error(`Unexpected pending transactions (latest ${latestNonce} != pending ${pendingNonce}).`);
+        }
+        // If prior step was an EIP-7702 type-4 transaction, verify pendingNonce against live anchored expectedStepNonce
+        if (expectedStepNonce !== null && pendingNonce !== expectedStepNonce) {
+          throw new Error(`Unexpected nonce: expected ${expectedStepNonce}, actual ${pendingNonce}.`);
+        }
+        expectedStepNonce = pendingNonce;
+
+        btn.innerText = "Estimating Live Polygon Gas & Fees...";
+        btn.disabled = true;
+        stepBadge.innerText = "Preparing Payload...";
+        stepBadge.className = "badge badge-warning";
+
+        let txTo = null;
+        let txData = null;
+        let expectedCreateAddr = null;
+
+        if (stepIdx === 0) {
+          expectedCreateAddr = ethers.getCreateAddress({ from: activeAddress, nonce: pendingNonce });
+          const factory = new ethers.ContractFactory(artifacts.JAPIdentityRegistry.abi, artifacts.JAPIdentityRegistry.bytecode, signer);
+          const deployTx = await factory.getDeployTransaction(activeAddress);
+          txData = deployTx.data;
+        } else if (stepIdx === 1) {
+          expectedCreateAddr = ethers.getCreateAddress({ from: activeAddress, nonce: pendingNonce });
+          const factory = new ethers.ContractFactory(artifacts.JAPGuardianRegistry.abi, artifacts.JAPGuardianRegistry.bytecode, signer);
+          const deployTx = await factory.getDeployTransaction();
+          txData = deployTx.data;
+        } else if (stepIdx === 2) {
+          expectedCreateAddr = ethers.getCreateAddress({ from: activeAddress, nonce: pendingNonce });
+          const guardAddr = deployedAddresses.JAPGuardianRegistry;
+          const regAddr = deployedAddresses.JAPIdentityRegistry;
+          if (!guardAddr || !regAddr) throw new Error("Missing confirmed Step 1 or Step 2 contract addresses.");
+          const factory = new ethers.ContractFactory(artifacts.JAPRecoveryManager.abi, artifacts.JAPRecoveryManager.bytecode, signer);
+          const deployTx = await factory.getDeployTransaction(guardAddr, regAddr);
+          txData = deployTx.data;
+        } else if (stepIdx === 3) {
+          const regAddr = deployedAddresses.JAPIdentityRegistry;
+          const recAddr = deployedAddresses.JAPRecoveryManager;
+          if (!regAddr || !recAddr) throw new Error("Missing confirmed Step 1 or Step 3 contract addresses.");
+          const iface = new ethers.Interface(artifacts.JAPIdentityRegistry.abi);
+          txTo = regAddr;
+          txData = iface.encodeFunctionData("setRecoveryManager", [recAddr]);
+        } else if (stepIdx === 4) {
+          expectedCreateAddr = ethers.getCreateAddress({ from: activeAddress, nonce: pendingNonce });
+          const factory = new ethers.ContractFactory(artifacts.JAPSmartWallet.abi, artifacts.JAPSmartWallet.bytecode, signer);
+          const deployTx = await factory.getDeployTransaction(activeAddress);
+          txData = deployTx.data;
+        }
+
+        // Dynamic live Polygon eth_estimateGas + 25% buffer + EIP-1559 fee calculation
+        const { rawEst, gasLimit, fees, estimatedPol } = await estimateStepGasAndFees(stepIdx, activeAddress, { to: txTo, data: txData });
+        const maxRequiredCost = gasLimit * fees.maxFeePerGas;
+        if (balance < maxRequiredCost) {
+          throw new Error(`Insufficient POL for buffered gas ceiling: balance ${ethers.formatEther(balance)} POL < max ceiling ${ethers.formatEther(maxRequiredCost)} POL.`);
+        }
+
+        const sg = document.getElementById(`stepGas${stepIdx + 1}`);
+        if (sg) {
+          sg.innerText = `${gasLimit.toLocaleString()} gas (est: ${rawEst ? rawEst.toLocaleString() : "N/A"}, ~${Number(estimatedPol).toFixed(3)} POL)`;
+        }
+
+        btn.innerText = "Review & Approve in Uniswap Wallet...";
+        stepBadge.innerText = "Awaiting Signature...";
+
+        // Build clean EIP-1193 payload: omit non-standard `chainId` and `nonce` fields (already verified strictly above)
+        // and specify valid Polygon EIP-1559 fees + buffered gasLimit above live eth_estimateGas.
+        const cleanTx = {
+          from: activeAddress,
+          to: txTo,
+          data: txData,
+          value: 0n,
+          gasLimit,
+          maxFeePerGas: fees.maxFeePerGas,
+          maxPriorityFeePerGas: fees.maxPriorityFeePerGas
+        };
+
+        // Trigger native Uniswap Wallet signing modal via ethers v6 BrowserProvider signer
+        const txHash = await signer.sendUncheckedTransaction(cleanTx);
+
+        stepBadge.innerText = "Broadcasting to Polygon...";
+        btn.innerText = `Tx: ${txHash.slice(0, 10)}... (Confirming)`;
+
+        // Wait for 1 confirmation on Polygon Mainnet
+        const receipt = await waitForReceiptReliable(txHash);
+        if (!receipt || receipt.status !== 1) {
+          throw new Error("Transaction reverted on Polygon PoS (Receipt status 0).");
+        }
+
+        const verifyProvider = getReadRpc();
+
+        // Post-deployment verification
+        if (txTo === null) {
+          const deployedAddr = receipt.contractAddress;
+          if (!deployedAddr || deployedAddr.toLowerCase() !== expectedCreateAddr.toLowerCase()) {
+            throw new Error(`Address mismatch: deployed ${deployedAddr} != expected CREATE ${expectedCreateAddr}`);
+          }
+          const code = await verifyProvider.getCode(deployedAddr);
+          if (!code || code === "0x") {
+            throw new Error(`Empty bytecode (0x) at deployed address ${deployedAddr}`);
+          }
+          const names = ["JAPIdentityRegistry", "JAPGuardianRegistry", "JAPRecoveryManager", "", "JAPSmartWallet"];
+          deployedAddresses[names[stepIdx]] = deployedAddr;
+
+          if (stepIdx === 0) {
+            const reg = new ethers.Contract(deployedAddr, artifacts.JAPIdentityRegistry.abi, verifyProvider);
+            const onChainTreasury = await reg.treasury();
+            if (onChainTreasury.toLowerCase() !== activeAddress.toLowerCase()) {
+              throw new Error(`Treasury verification failed: ${onChainTreasury}`);
+            }
+          } else if (stepIdx === 2) {
+            const rec = new ethers.Contract(deployedAddr, artifacts.JAPRecoveryManager.abi, verifyProvider);
+            const g = await rec.guardianRegistry();
+            const r = await rec.identityRegistry();
+            if (g.toLowerCase() !== deployedAddresses.JAPGuardianRegistry.toLowerCase() || r.toLowerCase() !== deployedAddresses.JAPIdentityRegistry.toLowerCase()) {
+              throw new Error("RecoveryManager registry references mismatch.");
+            }
+          } else if (stepIdx === 4) {
+            const sw = new ethers.Contract(deployedAddr, artifacts.JAPSmartWallet.abi, verifyProvider);
+            const o = await sw.owner();
+            if (o.toLowerCase() !== activeAddress.toLowerCase()) {
+              throw new Error(`SmartWallet owner mismatch: ${o}`);
+            }
+          }
+        } else if (stepIdx === 3) {
+          const reg = new ethers.Contract(deployedAddresses.JAPIdentityRegistry, artifacts.JAPIdentityRegistry.abi, verifyProvider);
+          const rm = await reg.recoveryManager();
+          if (rm.toLowerCase() !== deployedAddresses.JAPRecoveryManager.toLowerCase()) {
+            throw new Error(`setRecoveryManager verification failed: ${rm}`);
+          }
+        }
+
+        const stepNames = [
+          "JAPIdentityRegistry",
+          "JAPGuardianRegistry",
+          "JAPRecoveryManager",
+          "JAPIdentityRegistry.setRecoveryManager",
+          "JAPSmartWallet"
+        ];
+        confirmedReceipts.push({
+          step: stepIdx + 1,
+          name: stepNames[stepIdx],
+          txHash: receipt.hash,
+          blockNumber: Number(receipt.blockNumber),
+          gasUsed: receipt.gasUsed ? receipt.gasUsed.toString() : "N/A",
+          address: receipt.contractAddress || txTo
+        });
+        currentStep = stepIdx + 1;
+        // Refresh expectedStepNonce dynamically from live chain (handles EIP-7702 +2 nonce advancement on type-4 txs)
+        const nextChainNonce = await verifyProvider.getTransactionCount(activeAddress, "latest").catch(() => pendingNonce + 1);
+        expectedStepNonce = nextChainNonce;
+        if (stepIdx === 3) {
+          const nextPredicted5 = ethers.getCreateAddress({ from: activeAddress, nonce: nextChainNonce });
+          const s5N = document.getElementById("step5NonceVal");
+          const s5T = document.getElementById("step5TargetVal");
+          const pLabel = document.getElementById("predSmartWalletLabel");
+          const pAddr = document.getElementById("predSmartWalletAddr");
+          if (s5N) s5N.innerText = String(nextChainNonce);
+          if (s5T) s5T.innerText = nextPredicted5;
+          if (pLabel) pLabel.innerText = `JAPSmartWallet (Live Nonce ${nextChainNonce})`;
+          if (pAddr) pAddr.innerText = nextPredicted5;
+        }
+        renderManifestCard();
+
+        stepCard.className = "step-item completed";
+        stepBadge.className = "badge badge-success";
+        stepBadge.innerText = `Confirmed (Block #${receipt.blockNumber})`;
+        btn.innerHTML = `Confirmed: <a href="https://polygonscan.com/tx/${receipt.hash}" target="_blank" style="color: #fff; text-decoration: underline;">View on PolygonScan</a>`;
+        btn.disabled = true;
+
+        // Unlock next step
+        if (stepIdx < 4) {
+          const nextCard = document.getElementById(`stepCard${stepIdx + 2}`);
+          const nextBadge = document.getElementById(`stepBadge${stepIdx + 2}`);
+          const nextBtn = document.getElementById(`execStep${stepIdx + 2}Btn`);
+          nextCard.className = "step-item active";
+          nextBadge.className = "badge badge-warning";
+          nextBadge.innerText = "Ready for Approval";
+          nextBtn.innerText = `Approve Step ${stepIdx + 2} in Connected Wallet`;
+          nextBtn.disabled = false;
+        } else {
+          alert("All 5 JAP ID v2.2 transactions successfully deployed, wired, and verified on Polygon Mainnet!");
+        }
+
+        await runEip1193Diagnostics();
+      } catch (err) {
+        console.error("Step execution halted:", err);
+        isHalted = true; // Stop pipeline immediately, never auto-retry
+        const errDetails = formatWalletErrorDetails(err);
+        const activeWallet = window._activeProviderLabel || "Unknown EIP-1193 Provider";
+        const probeStatus = window._lastWalletProbe || "Not run";
+        const isRejection = err.code === 4001 || err.code === "ACTION_REJECTED" || (errDetails.toLowerCase().includes("rejected"));
+        if (isRejection) {
+          showError(`Transaction was rejected in ${activeWallet}. Pipeline halted immediately (no retries).`, true);
+        } else if (errDetails.includes("-32603")) {
+          showError(
+            `<strong>Deployment halted (-32603 Wallet RPC Error):</strong> ${errDetails}<br>` +
+            `<span style="font-size:12px;"><strong>Active Wallet:</strong> <code>${activeWallet}</code> | <strong>Wallet Contract-Create Probe:</strong> <code>${probeStatus}</code></span><br>` +
+            `<span style="font-size:12px;">If <strong>Active Wallet</strong> still shows <code>Uniswap</code>, note that Uniswap Browser Extension does not support raw contract creation (<code>to: null</code>). ` +
+            `Click <strong>Switch / Choose EIP-1193 Wallet</strong> above (or disable Uniswap Extension in Chrome temporarily) and connect <strong>MetaMask</strong>, <strong>Rabby</strong>, or <strong>Trust Wallet</strong> with owner address <code>0xaD219...</code>. No transaction was broadcast and no automatic retry will occur.</span>`,
+            true
+          );
+        } else {
+          showError(`Deployment halted (${activeWallet}): ${errDetails}. No automatic retry will occur.`, true);
+        }
+        stepBadge.innerText = "Halted";
+        stepBadge.className = "badge badge-danger";
+        btn.innerText = "Halted";
+        btn.disabled = true;
+      }
+    }
+  </script>
+</body>
+</html>

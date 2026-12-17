@@ -1,0 +1,78 @@
+{
+  "network": "polygon-mainnet",
+  "chainId": 137,
+  "currency": "POL",
+  "status": "CONFIRMED_ON_CHAIN",
+  "deployedAt": "2026-12-17T10:32:09.716Z",
+  "deployer": "0xaD219C62746EFfde793D5571520C5badee5B6eC2",
+  "treasury": "0xaD219C62746EFfde793D5571520C5badee5B6eC2",
+  "startingBalance": "20.00025 POL",
+  "gasSpent": "1.56190104 POL",
+  "remainingBalance": "18.43834896 POL",
+  "totalGasUsed": 5578218,
+  "contracts": {
+    "JAPIdentityRegistry": {
+      "address": "0xb9E5278990d3e15f54076615740628D9E2389c54",
+      "nonce": 0,
+      "txHash": "0x0e16642b8ea36f8046f632a0bfd33b5dcb72ed6d701ec46baebe3417e021f2aa",
+      "blockNumber": 99198249,
+      "constructorArgs": ["0xaD219C62746EFfde793D5571520C5badee5B6eC2"],
+      "gasUsed": 2488499,
+      "feePOL": "0.69677972",
+      "codeBytes": 9645
+    },
+    "JAPGuardianRegistry": {
+      "address": "0x8c503fa86D2333DbBE8a3eF9Eb8EAC3A56d4D429",
+      "nonce": 1,
+      "txHash": "0xdd734be3c7d4659ba329e7f939427781889f01ca400b5186088a6492a4f4ab13",
+      "blockNumber": 99198273,
+      "constructorArgs": [],
+      "gasUsed": 1119959,
+      "feePOL": "0.31358852",
+      "codeBytes": 4940
+    },
+    "JAPRecoveryManager": {
+      "address": "0x3238f1eFEbb0CEfC046107fE857bfA84f46b84CD",
+      "nonce": 2,
+      "txHash": "0x2b75dd25be0ff732ba2d23efbafa867a2048aaf5752669242bcfb1811ecc32c0",
+      "blockNumber": 99198294,
+      "constructorArgs": [
+        "0x8c503fa86D2333DbBE8a3eF9Eb8EAC3A56d4D429",
+        "0xb9E5278990d3e15f54076615740628D9E2389c54"
+      ],
+      "gasUsed": 1331978,
+      "feePOL": "0.37295384",
+      "codeBytes": 5904
+    },
+    "JAPSmartWallet": {
+      "address": "0x32A02959a80BA2Cf4fcb0b2036041587E2eeb4b9",
+      "nonce": 5,
+      "txHash": "0xc14b55b28962c5c7cfcd4a8841f6f0ba6dcb895d13bc95a0f570cfb00f27afc5",
+      "blockNumber": 99198673,
+      "constructorArgs": ["0xaD219C62746EFfde793D5571520C5badee5B6eC2"],
+      "gasUsed": 470249,
+      "feePOL": "0.13166972",
+      "codeBytes": 1797
+    }
+  },
+  "wiring": {
+    "function": "setRecoveryManager",
+    "nonce": 3,
+    "txType": "eip7702_type4",
+    "txHash": "0x2096eb2c6215bddb85403248194ca32c67f02778176f4e16013b6a3ac05e03bf",
+    "blockNumber": 99198316,
+    "target": "0xb9E5278990d3e15f54076615740628D9E2389c54",
+    "argument": "0x3238f1eFEbb0CEfC046107fE857bfA84f46b84CD",
+    "gasUsed": 167533,
+    "feePOL": "0.04690924"
+  },
+  "postDeploymentVerification": {
+    "identityRegistryAdmin": "0xaD219C62746EFfde793D5571520C5badee5B6eC2",
+    "identityRegistryTreasury": "0xaD219C62746EFfde793D5571520C5badee5B6eC2",
+    "identityRegistryRecoveryManager": "0x3238f1eFEbb0CEfC046107fE857bfA84f46b84CD",
+    "recoveryManagerGuardianRegistry": "0x8c503fa86D2333DbBE8a3eF9Eb8EAC3A56d4D429",
+    "recoveryManagerIdentityRegistry": "0xb9E5278990d3e15f54076615740628D9E2389c54",
+    "smartWalletOwner": "0xaD219C62746EFfde793D5571520C5badee5B6eC2",
+    "smartWalletNonce": 0
+  }
+}

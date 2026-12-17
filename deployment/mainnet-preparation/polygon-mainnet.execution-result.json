@@ -1,0 +1,37 @@
+{
+  "network": "Polygon Mainnet (Forked)",
+  "chainId": 137,
+  "forkBlock": 99193365,
+  "deployer": "0xaD219C62746EFfde793D5571520C5badee5B6eC2",
+  "initialBalancePOL": "20.00025",
+  "contracts": {
+    "JAPIdentityRegistry": {
+      "address": "0xb9E5278990d3e15f54076615740628D9E2389c54",
+      "txHash": "0x81e76147754358f0e711a72326dd5757a061bbe94b585d3338a75a61e126cd79",
+      "gasUsed": "2443979"
+    },
+    "JAPGuardianRegistry": {
+      "address": "0x8c503fa86D2333DbBE8a3eF9Eb8EAC3A56d4D429",
+      "txHash": "0x6db03d13250bc674749df2dc7f87334b8698a3f067dc4c24e1b9e83a355d21dc",
+      "gasUsed": "1119959"
+    },
+    "JAPRecoveryManager": {
+      "address": "0x3238f1eFEbb0CEfC046107fE857bfA84f46b84CD",
+      "txHash": "0x090c916d99e4c691d1bbaf259a2cec2da736eeda95aba823e15e410dd8c9d013",
+      "gasUsed": "1331978"
+    },
+    "JAPSmartWallet": {
+      "address": "0x9FC168E9fdd8165876C81192Bea1B07b9A2C1de9",
+      "txHash": "0x4bb7c72551f74c75246a9898c0e785e922f8676729b4efb21eb8264a3618b14c",
+      "gasUsed": "466889"
+    }
+  },
+  "wiring": {
+    "function": "setRecoveryManager",
+    "target": "0xb9E5278990d3e15f54076615740628D9E2389c54",
+    "txHash": "0x93aaf4fc5c21fea2b446d770735bfa915f087f9e653d61d954392d637ea9cc3c",
+    "gasUsed": "47659"
+  },
+  "finalBalancePOL": "18.886096896331504287",
+  "totalGasSpentPOL": "1.114153103668495713"
+}
