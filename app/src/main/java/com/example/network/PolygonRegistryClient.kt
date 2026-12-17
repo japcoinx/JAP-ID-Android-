@@ -40,7 +40,7 @@ object PolygonRegistryClient {
     )
 
     private val AMOY_RPC_ENDPOINTS = listOf(
-        "https://rpc-amoy.polygon.technology",
+        "https://polygon-amoy-bor-rpc.publicnode.com",
         "https://polygon-amoy.drpc.org"
     )
 
@@ -99,7 +99,8 @@ object PolygonRegistryClient {
         val resultHex = rpcCall("eth_call", JSONArray().put(callObj).put("latest"))
             ?: return@withContext Result.failure(IllegalStateException("Polygon RPC unreachable."))
 
-        val isAvailable = EvmAbiAndRlp.decodeIsDomainAvailable(resultHex) ?: true
+        val isAvailable = EvmAbiAndRlp.decodeIsDomainAvailable(resultHex)
+            ?: return@withContext Result.failure(IllegalStateException("Unexpected ABI response from JAPIdentityRegistry.isDomainAvailable."))
         Result.success(isAvailable)
     }
 
@@ -261,6 +262,47 @@ object PolygonRegistryClient {
 
             txHash to resolution
         }
+    }
+
+    suspend fun fetchLivePolBalanceOnChain(address: String): Result<BigInteger> = withContext(Dispatchers.IO) {
+        if (!KeccakAndAddress.isValidAddress(address)) {
+            return@withContext Result.failure(IllegalArgumentException("Invalid EVM address: $address"))
+        }
+        val resHex = rpcCall("eth_getBalance", JSONArray().put(address.lowercase()).put("latest"))
+            ?: return@withContext Result.failure(IllegalStateException("Polygon RPC unreachable for live balance check."))
+        val wei = parseHexBigInt(resHex)
+            ?: return@withContext Result.failure(IllegalStateException("Unable to parse eth_getBalance hex: $resHex"))
+        Result.success(wei)
+    }
+
+    /**
+     * Queries owner() (0x8da5cb5b) or admin() (0xf851a440) on-chain via eth_call
+     * rather than assuming any wallet address owns the contract.
+     */
+    suspend fun verifyContractOwnerOnChain(
+        contractAddress: String,
+        expectedOwnerAddress: String,
+        useAdminSelector: Boolean = false
+    ): Result<Pair<String, Boolean>> = withContext(Dispatchers.IO) {
+        if (!KeccakAndAddress.isValidAddress(contractAddress) || !KeccakAndAddress.isValidAddress(expectedOwnerAddress)) {
+            return@withContext Result.failure(IllegalArgumentException("Invalid contract or expected owner address."))
+        }
+        val selector = if (useAdminSelector) "0xf851a440" else "0x8da5cb5b"
+        val callObj = JSONObject().apply {
+            put("to", contractAddress)
+            put("data", selector)
+        }
+        val resultHex = rpcCall("eth_call", JSONArray().put(callObj).put("latest"))
+            ?: return@withContext Result.failure(IllegalStateException("Polygon RPC unreachable while checking contract owner."))
+
+        val clean = resultHex.trim().removePrefix("0x")
+        if (clean.length < 40) {
+            return@withContext Result.failure(IllegalStateException("Contract at $contractAddress returned invalid owner ABI word."))
+        }
+        val rawAddr = "0x" + clean.takeLast(40)
+        val checksumActual = KeccakAndAddress.toEip55ChecksumAddress(rawAddr)
+        val matches = checksumActual.equals(expectedOwnerAddress.trim(), ignoreCase = true)
+        Result.success(checksumActual to matches)
     }
 
     // ==================== LOW-LEVEL RPC CALLS ====================

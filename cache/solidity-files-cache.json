@@ -38,8 +38,8 @@
       ]
     },
     "/app/applet/contracts/JAPRecoveryManager.sol": {
-      "lastModificationDate": 1796905053102,
-      "contentHash": "d5c1f6b374b70e8202cc08965ddcad07",
+      "lastModificationDate": 1797488589066,
+      "contentHash": "128be15fe23e8a212213bfee0120cd28",
       "sourceName": "contracts/JAPRecoveryManager.sol",
       "solcConfig": {
         "version": "0.8.24",
@@ -77,8 +77,8 @@
       ]
     },
     "/app/applet/contracts/JAPIdentityRegistry.sol": {
-      "lastModificationDate": 1796905090925,
-      "contentHash": "cb277f1de0077262028b68e70caddcc3",
+      "lastModificationDate": 1797488588934,
+      "contentHash": "9ea92121182e9d0799b0c803ea66edcb",
       "sourceName": "contracts/JAPIdentityRegistry.sol",
       "solcConfig": {
         "version": "0.8.24",

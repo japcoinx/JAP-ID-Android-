@@ -1,0 +1,22 @@
+{
+  "name": "@japid/sdk",
+  "version": "1.0.0",
+  "description": "Official JavaScript/TypeScript SDK, Authoritative Public .jap Resolver, and Universal Sign-In Protocol for JAP ID on Polygon.",
+  "main": "src/index.js",
+  "types": "src/index.d.ts",
+  "scripts": {
+    "test": "node --test test/sdk.test.js"
+  },
+  "keywords": [
+    "japid",
+    "polygon",
+    "identity",
+    "did",
+    "web3",
+    "siwe"
+  ],
+  "license": "MIT",
+  "peerDependencies": {
+    "ethers": "^6.0.0"
+  }
+}

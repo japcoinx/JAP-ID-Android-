@@ -236,8 +236,10 @@ contract JAPIdentityRegistry {
 
     /**
      * @notice Authoritative recovery of a single domain by JAPRecoveryManager.
+     *         Strictly verifies expectedOldOwner matches current domain owner.
      */
-    function recoverDomain(string memory stem, address newOwner) external onlyRecoveryManager {
+    function recoverDomain(address expectedOldOwner, string memory stem, address newOwner) external onlyRecoveryManager {
+        require(expectedOldOwner != address(0), "Invalid old owner");
         require(newOwner != address(0), "Invalid new owner");
         bytes32 stemHash = _toStemHash(stem);
         DomainRecord storage domain = domains[stemHash];
@@ -245,6 +247,7 @@ contract JAPIdentityRegistry {
         require(block.timestamp <= domain.expiresAt, "Domain has expired");
 
         address oldOwner = domain.owner;
+        require(oldOwner == expectedOldOwner, "Domain not owned by recovery account");
         require(oldOwner != newOwner, "New owner matches current owner");
 
         domain.owner = newOwner;

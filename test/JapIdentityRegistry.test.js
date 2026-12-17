@@ -372,9 +372,219 @@ describe("JAP ID Security Remediation & Integration Test Suite", function () {
       expect(resolved).to.equal(user2.address);
     });
 
+    it("SEC-3.5: recoverSpecificDomain CANNOT steal a domain owned by another user", async function () {
+      // Attacker sets up their own account with 3 colluding guardians (owner, guardian1, guardian2 are used as attacker's guardians here via unused signers or user2)
+      await registry.connect(user2).registerDomain("victim-handle");
+      await guardianRegistry.connect(attacker).addGuardian(guardian1.address, "AG1");
+      await guardianRegistry.connect(attacker).addGuardian(guardian2.address, "AG2");
+      await guardianRegistry.connect(attacker).addGuardian(guardian3.address, "AG3");
+
+      await recoveryManager.connect(attacker).initiateRecovery(attacker.address, treasury.address);
+      await recoveryManager.connect(guardian1).approveRecovery(attacker.address);
+      await recoveryManager.connect(guardian2).approveRecovery(attacker.address);
+      await recoveryManager.connect(guardian3).approveRecovery(attacker.address);
+
+      await ethers.provider.send("evm_increaseTime", [48 * 3600 + 1]);
+      await ethers.provider.send("evm_mine");
+
+      // Attacker tries to recover victim's domain using attacker's own approved session
+      await expect(
+        recoveryManager.connect(attacker).recoverSpecificDomain(attacker.address, "victim-handle")
+      ).to.be.revertedWith("Domain not owned by recovery account");
+
+      const [victimOwner] = await registry.resolveDomain("victim-handle");
+      expect(victimOwner).to.equal(user2.address);
+    });
+
+    it("SEC-3.5: recoverSpecificDomain enforces cooling-off period and guardian quorum", async function () {
+      await recoveryManager.connect(owner).initiateRecovery(owner.address, user2.address);
+      await recoveryManager.connect(guardian1).approveRecovery(owner.address);
+      await recoveryManager.connect(guardian2).approveRecovery(owner.address);
+
+      // Missing 3rd approval + cooling-off
+      await expect(
+        recoveryManager.recoverSpecificDomain(owner.address, "alpha")
+      ).to.be.revertedWith("Cooling-off period active (48h required)");
+
+      await ethers.provider.send("evm_increaseTime", [48 * 3600 + 1]);
+      await ethers.provider.send("evm_mine");
+
+      // Still missing 3rd approval
+      await expect(
+        recoveryManager.recoverSpecificDomain(owner.address, "alpha")
+      ).to.be.revertedWith("Insufficient active guardian approvals");
+    });
+
+    it("SEC-3.5: Cross-session approval replay prevention (cancelled Session 1 approvals do not carry into Session 2)", async function () {
+      // Session 1: 3 guardians approve, then owner cancels
+      await recoveryManager.connect(owner).initiateRecovery(owner.address, user2.address);
+      await recoveryManager.connect(guardian1).approveRecovery(owner.address);
+      await recoveryManager.connect(guardian2).approveRecovery(owner.address);
+      await recoveryManager.connect(guardian3).approveRecovery(owner.address);
+      await recoveryManager.connect(owner).cancelRecovery(owner.address);
+
+      // Session 2: new recovery initiated to attacker
+      await recoveryManager.connect(owner).initiateRecovery(owner.address, attacker.address);
+      await ethers.provider.send("evm_increaseTime", [48 * 3600 + 1]);
+      await ethers.provider.send("evm_mine");
+
+      // Session 1 approvals MUST NOT count in Session 2
+      expect(await recoveryManager.hasGuardianApproved(owner.address, guardian1.address)).to.equal(false);
+      await expect(
+        recoveryManager.executeRecovery(owner.address)
+      ).to.be.revertedWith("Insufficient active guardian approvals");
+    });
+
+    it("SEC-3.5: Active open recovery session cannot be overwritten without cancellation", async function () {
+      await recoveryManager.connect(owner).initiateRecovery(owner.address, user2.address);
+      await expect(
+        recoveryManager.connect(guardian1).initiateRecovery(owner.address, attacker.address)
+      ).to.be.revertedWith("Active recovery session exists");
+    });
+
+    it("Stress test: 26 domains recover cleanly in 2 batches (25 + 1)", async function () {
+      // beforeEach claimed 3 domains; add 23 more = 26
+      for (let i = 1; i <= 23; i++) {
+        await registry.connect(owner).registerDomain(`d26-${i}`);
+      }
+      expect(await registry.getOwnerDomainCount(owner.address)).to.equal(26);
+
+      await recoveryManager.connect(owner).initiateRecovery(owner.address, user2.address);
+      await recoveryManager.connect(guardian1).approveRecovery(owner.address);
+      await recoveryManager.connect(guardian2).approveRecovery(owner.address);
+      await recoveryManager.connect(guardian3).approveRecovery(owner.address);
+
+      await ethers.provider.send("evm_increaseTime", [48 * 3600 + 1]);
+      await ethers.provider.send("evm_mine");
+
+      await recoveryManager.executeRecovery(owner.address);
+      expect(await registry.getOwnerDomainCount(user2.address)).to.equal(25);
+      expect(await registry.getOwnerDomainCount(owner.address)).to.equal(1);
+
+      await recoveryManager.executeRecovery(owner.address);
+      expect(await registry.getOwnerDomainCount(user2.address)).to.equal(26);
+      expect(await registry.getOwnerDomainCount(owner.address)).to.equal(0);
+      expect((await recoveryManager.activeRecoveries(owner.address)).executed).to.equal(true);
+    });
+
+    it("Stress test: 50 domains recover cleanly across 2 batches (25 + 25) with zero duplicates", async function () {
+      for (let i = 1; i <= 47; i++) {
+        await registry.connect(owner).registerDomain(`d50-${i}`);
+      }
+      expect(await registry.getOwnerDomainCount(owner.address)).to.equal(50);
+
+      await recoveryManager.connect(owner).initiateRecovery(owner.address, user2.address);
+      await recoveryManager.connect(guardian1).approveRecovery(owner.address);
+      await recoveryManager.connect(guardian2).approveRecovery(owner.address);
+      await recoveryManager.connect(guardian3).approveRecovery(owner.address);
+
+      await ethers.provider.send("evm_increaseTime", [48 * 3600 + 1]);
+      await ethers.provider.send("evm_mine");
+
+      await recoveryManager.executeRecovery(owner.address);
+      expect(await registry.getOwnerDomainCount(user2.address)).to.equal(25);
+      expect(await registry.getOwnerDomainCount(owner.address)).to.equal(25);
+
+      await recoveryManager.executeRecovery(owner.address);
+      expect(await registry.getOwnerDomainCount(user2.address)).to.equal(50);
+      expect(await registry.getOwnerDomainCount(owner.address)).to.equal(0);
+
+      const uniqueCheck = new Set(await registry.getOwnerDomains(user2.address));
+      expect(uniqueCheck.size).to.equal(50);
+    });
+
+    it("Stress test: 100 domains recover cleanly across 4 batches (25 x 4) within gas limits", async function () {
+      for (let i = 1; i <= 97; i++) {
+        await registry.connect(owner).registerDomain(`d100-${i}`);
+      }
+      expect(await registry.getOwnerDomainCount(owner.address)).to.equal(100);
+
+      await recoveryManager.connect(owner).initiateRecovery(owner.address, user2.address);
+      await recoveryManager.connect(guardian1).approveRecovery(owner.address);
+      await recoveryManager.connect(guardian2).approveRecovery(owner.address);
+      await recoveryManager.connect(guardian3).approveRecovery(owner.address);
+
+      await ethers.provider.send("evm_increaseTime", [48 * 3600 + 1]);
+      await ethers.provider.send("evm_mine");
+
+      for (let batch = 1; batch <= 4; batch++) {
+        await recoveryManager.executeRecovery(owner.address);
+        expect(await registry.getOwnerDomainCount(user2.address)).to.equal(batch * 25);
+        expect(await registry.getOwnerDomainCount(owner.address)).to.equal(100 - batch * 25);
+      }
+
+      expect((await recoveryManager.activeRecoveries(owner.address)).executed).to.equal(true);
+      const uniqueCheck = new Set(await registry.getOwnerDomains(user2.address));
+      expect(uniqueCheck.size).to.equal(100);
+    });
+
+    it("Should block remaining batches on cancellation, guardian removal, or session expiry between batches", async function () {
+      for (let i = 1; i <= 25; i++) {
+        await registry.connect(owner).registerDomain(`mid-${i}`);
+      }
+
+      // Case A: Cancellation between batches
+      await recoveryManager.connect(owner).initiateRecovery(owner.address, user2.address);
+      await recoveryManager.connect(guardian1).approveRecovery(owner.address);
+      await recoveryManager.connect(guardian2).approveRecovery(owner.address);
+      await recoveryManager.connect(guardian3).approveRecovery(owner.address);
+      await ethers.provider.send("evm_increaseTime", [48 * 3600 + 1]);
+      await ethers.provider.send("evm_mine");
+
+      await recoveryManager.executeRecovery(owner.address); // 25 recovered, 3 remain
+      await recoveryManager.connect(owner).cancelRecovery(owner.address);
+      await expect(
+        recoveryManager.executeRecovery(owner.address)
+      ).to.be.revertedWith("Recovery closed or already executed");
+
+      // Case B: Guardian removal between batches drops active approvals below custom threshold
+      await guardianRegistry.connect(owner).setThreshold(2);
+      await recoveryManager.connect(owner).initiateRecovery(owner.address, user2.address);
+      await recoveryManager.connect(guardian1).approveRecovery(owner.address);
+      await recoveryManager.connect(guardian2).approveRecovery(owner.address);
+      await ethers.provider.send("evm_increaseTime", [48 * 3600 + 1]);
+      await ethers.provider.send("evm_mine");
+
+      // Remove guardian2 before execution -> threshold stays 2 (of 2 remaining [G1, G3]), valid approvals drops to 1
+      await guardianRegistry.connect(owner).removeGuardian(guardian2.address);
+      await expect(
+        recoveryManager.executeRecovery(owner.address)
+      ).to.be.revertedWith("Insufficient active guardian approvals");
+
+      // Case C: Session expiry
+      await guardianRegistry.connect(owner).addGuardian(guardian2.address, "G2");
+      await guardianRegistry.connect(owner).setThreshold(2);
+      await recoveryManager.connect(guardian3).approveRecovery(owner.address);
+      await ethers.provider.send("evm_increaseTime", [8 * 24 * 3600]);
+      await ethers.provider.send("evm_mine");
+      await expect(
+        recoveryManager.executeRecovery(owner.address)
+      ).to.be.revertedWith("Recovery session expired");
+    });
+
+    it("Should skip and clean up expired domains during batch recovery", async function () {
+      // Advance 366 days so alpha, beta, gamma expire; register one fresh domain
+      await ethers.provider.send("evm_increaseTime", [366 * 86400]);
+      await ethers.provider.send("evm_mine");
+      await registry.connect(owner).registerDomain("fresh-one");
+
+      await recoveryManager.connect(owner).initiateRecovery(owner.address, user2.address);
+      await recoveryManager.connect(guardian1).approveRecovery(owner.address);
+      await recoveryManager.connect(guardian2).approveRecovery(owner.address);
+      await recoveryManager.connect(guardian3).approveRecovery(owner.address);
+      await ethers.provider.send("evm_increaseTime", [48 * 3600 + 1]);
+      await ethers.provider.send("evm_mine");
+
+      await recoveryManager.executeRecovery(owner.address);
+      expect(await registry.getOwnerDomainCount(owner.address)).to.equal(0);
+      expect(await registry.getOwnerDomainCount(user2.address)).to.equal(1);
+      expect(Array.from(await registry.getOwnerDomains(user2.address))).to.deep.equal(["fresh-one"]);
+      await expect(registry.resolveDomain("alpha")).to.be.revertedWith("Domain expired or inactive");
+    });
+
     it("Should reject unauthorized recovery-manager invocation on registry", async function () {
       await expect(
-        registry.connect(attacker).recoverDomain("alpha", attacker.address)
+        registry.connect(attacker).recoverDomain(owner.address, "alpha", attacker.address)
       ).to.be.revertedWith("Caller is not recovery manager");
 
       await expect(

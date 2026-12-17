@@ -963,42 +963,40 @@ class JapIdViewModel(application: Application) : AndroidViewModel(application) {
             runCatching {
                 val quote = JapDomainPricing.calculateJapDomainQuote(rawHandle)
 
-                // 1. Authoritative on-chain check
-                val onChainAvailable = PolygonRegistryClient.isDomainAvailableOnChain(quote.stem).getOrDefault(true)
+                // 1. Authoritative on-chain check (fail closed if RPC unreachable or already claimed)
+                val onChainAvailable = PolygonRegistryClient.isDomainAvailableOnChain(quote.stem)
+                    .getOrElse { err ->
+                        throw IllegalStateException("Cannot verify ${quote.handle} availability on Polygon: ${err.message}")
+                    }
                 require(onChainAvailable) { "${quote.handle} is already claimed and active on Polygon." }
 
-                // 2. Check local conflicting subscriptions
-                val localConflict = persisted.subscriptions.firstOrNull {
-                    it.stem == quote.stem && it.status == SubscriptionStatus.ACTIVE &&
-                        !it.ownerAddress.equals(id.address, ignoreCase = true)
-                }
-                require(localConflict == null) { "${quote.handle} is already claimed by another address." }
-
                 val now = System.currentTimeMillis() / 1000L
-                val durationSecs = if (billingCycle == BillingCycle.ANNUAL) 365L * 86400L else 30L * 86400L
                 var cleanTx = optionalTxHash?.trim()?.takeIf { it.isNotEmpty() }
-                var finalExpiresAt = now + durationSecs
+                var finalExpiresAt: Long
 
                 if (cleanTx != null) {
                     val res = PolygonPortfolioClient.verifyTransactionOnPolygon(cleanTx)
                     res.getOrElse { throw it }
+                    val onChainRes = PolygonRegistryClient.resolveDomainOnChain(quote.stem)
+                        .getOrElse { err ->
+                            throw IllegalStateException("Transaction verified, but ${quote.handle} is not active on-chain: ${err.message}")
+                        }
+                    require(onChainRes.owner.equals(id.address, ignoreCase = true)) {
+                        "${quote.handle} is owned on-chain by ${onChainRes.owner}, not ${id.checksumAddress}."
+                    }
+                    finalExpiresAt = onChainRes.expiresAtEpochSeconds
                 } else {
-                    // Execute authoritative on-chain registration on Polygon
-                    val onChainResult = PolygonRegistryClient.registerDomainOnChainAndConfirm(
+                    // Execute authoritative on-chain registration on Polygon (no local fallback)
+                    val (broadcastTx, res) = PolygonRegistryClient.registerDomainOnChainAndConfirm(
                         account = hd,
                         stem = quote.stem,
                         feeWei = BigInteger.ZERO,
                         onProgress = { statusMsg -> postStatus(statusMsg) }
-                    )
-                    if (onChainResult.isSuccess) {
-                        val (broadcastTx, res) = onChainResult.getOrThrow()
-                        cleanTx = broadcastTx
-                        finalExpiresAt = res.expiresAtEpochSeconds
-                    } else {
-                        // Fallback with on-chain pending warning if local test environment
-                        val err = onChainResult.exceptionOrNull()?.message ?: "On-chain error"
-                        postStatus("Warning: On-chain broadcast note: $err. Saving local subscription.")
+                    ).getOrElse { err ->
+                        throw IllegalStateException("Polygon on-chain registration failed: ${err.message}")
                     }
+                    cleanTx = broadcastTx
+                    finalExpiresAt = res.expiresAtEpochSeconds
                 }
 
                 val receiptMsg = "JAP-DOMAIN-CLAIM:${quote.handle}:${id.address}:${billingCycle.name}:$now"
@@ -1073,21 +1071,13 @@ class JapIdViewModel(application: Application) : AndroidViewModel(application) {
             _uiState.update { it.copy(isVerifyingTx = true) }
             runCatching {
                 postStatus("Broadcasting renewal for ${sub.handle} to Polygon...")
-                val res = PolygonRegistryClient.renewDomainOnChainAndConfirm(
+                val (txHash, onChainRes) = PolygonRegistryClient.renewDomainOnChainAndConfirm(
                     account = hd,
                     stem = sub.stem,
                     feeWei = BigInteger.ZERO,
                     onProgress = { statusMsg -> postStatus(statusMsg) }
-                )
-                val (txHash, onChainRes) = res.getOrElse {
-                    val now = System.currentTimeMillis() / 1000L
-                    val extra = if (cycle == BillingCycle.ANNUAL) 365L * 86400L else 30L * 86400L
-                    "0xlocal" to com.example.crypto.OnChainDomainResolution(
-                        stem = sub.stem,
-                        owner = sub.ownerAddress,
-                        expiresAtEpochSeconds = maxOf(now, sub.renewsAtEpochSeconds) + extra,
-                        isActive = true
-                    )
+                ).getOrElse { err ->
+                    throw IllegalStateException("Polygon on-chain renewal failed: ${err.message}")
                 }
 
                 val quote = JapDomainPricing.calculateJapDomainQuote(sub.stem)
@@ -1099,7 +1089,7 @@ class JapIdViewModel(application: Application) : AndroidViewModel(application) {
                             priceUsd = if (cycle == BillingCycle.ANNUAL) quote.annualUsd else quote.monthlyUsd,
                             pricePol = if (cycle == BillingCycle.ANNUAL) quote.annualPol else quote.monthlyPol,
                             renewsAtEpochSeconds = onChainRes.expiresAtEpochSeconds,
-                            txHash = if (txHash != "0xlocal") txHash else s.txHash,
+                            txHash = txHash,
                             paymentVerificationStatus = "verified"
                         )
                     } else s
@@ -1135,33 +1125,29 @@ class JapIdViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         val id = persisted.identity ?: return
-        val targetAddr = resolveAddressFromInput(recipientAddressOrHandle) ?: run {
-            postError("Enter a valid recipient 0x address or claimed .jap handle.")
-            return
-        }
-        if (targetAddr.equals(id.address, ignoreCase = true)) {
-            postError("Recipient cannot match your own address.")
-            return
-        }
         val sub = persisted.subscriptions.firstOrNull { it.id == subId } ?: return
 
         viewModelScope.launch {
             _uiState.update { it.copy(isVerifyingTx = true) }
             runCatching {
+                val targetAddr = if (KeccakAndAddress.isValidAddress(recipientAddressOrHandle.trim())) {
+                    KeccakAndAddress.toEip55ChecksumAddress(recipientAddressOrHandle.trim())
+                } else {
+                    resolveDomainAuthoritativeOnChain(recipientAddressOrHandle)
+                        ?: throw IllegalArgumentException("Recipient must be a valid 0x address or active on-chain .jap domain.")
+                }
+                if (targetAddr.equals(id.address, ignoreCase = true)) {
+                    throw IllegalArgumentException("Recipient cannot match your own address.")
+                }
+
                 postStatus("Signing and broadcasting ownership transfer of ${sub.handle} to Polygon...")
-                val res = PolygonRegistryClient.transferDomainOnChainAndConfirm(
+                val (txHash, onChainRes) = PolygonRegistryClient.transferDomainOnChainAndConfirm(
                     account = hd,
                     stem = sub.stem,
                     newOwnerAddress = targetAddr,
                     onProgress = { statusMsg -> postStatus(statusMsg) }
-                )
-                val (txHash, onChainRes) = res.getOrElse {
-                    "0xlocal" to com.example.crypto.OnChainDomainResolution(
-                        stem = sub.stem,
-                        owner = targetAddr,
-                        expiresAtEpochSeconds = sub.renewsAtEpochSeconds,
-                        isActive = true
-                    )
+                ).getOrElse { err ->
+                    throw IllegalStateException("Polygon ownership transfer failed: ${err.message}")
                 }
 
                 val now = System.currentTimeMillis() / 1000L
@@ -1182,7 +1168,7 @@ class JapIdViewModel(application: Application) : AndroidViewModel(application) {
                             ownerAddress = onChainRes.owner.lowercase(),
                             ownerDid = "did:pkh:eip155:137:${onChainRes.owner.lowercase()}",
                             receiptSignature = sig,
-                            txHash = if (txHash != "0xlocal") txHash else it.txHash
+                            txHash = txHash
                         )
                     } else it
                 }
@@ -1190,8 +1176,8 @@ class JapIdViewModel(application: Application) : AndroidViewModel(application) {
                 persisted = persisted.copy(subscriptions = updated, identity = updatedId)
                 recordActivity(ActivityCategory.DOMAIN, "Transferred ${sub.handle}", "New owner: ${targetAddr.take(10)}... (Tx: ${txHash.take(10)})")
                 persistAndRefresh()
-                txHash
-            }.onSuccess { tx ->
+                txHash to targetAddr
+            }.onSuccess { (tx, targetAddr) ->
                 _uiState.update { it.copy(isVerifyingTx = false) }
                 postStatus("Transferred ${sub.handle} on Polygon to ${targetAddr.take(10)}... (Tx: ${tx.take(10)}...)")
             }.onFailure { err ->
@@ -1290,9 +1276,11 @@ class JapIdViewModel(application: Application) : AndroidViewModel(application) {
 
     suspend fun resolveDomainAuthoritativeOnChain(input: String): String? {
         val clean = input.trim().removeSuffix("@jap").removeSuffix(".jap").lowercase()
+        val now = System.currentTimeMillis() / 1000L
         return runCatching {
-            val res = PolygonRegistryClient.resolveDomainOnChain(clean).getOrNull()
-            res?.owner
+            val res = PolygonRegistryClient.resolveDomainOnChain(clean).getOrNull() ?: return@runCatching null
+            if (!res.isActive || now > res.expiresAtEpochSeconds) return@runCatching null
+            res.owner
         }.getOrNull()
     }
 

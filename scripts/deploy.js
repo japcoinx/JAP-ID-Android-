@@ -69,27 +69,49 @@ async function main() {
   console.log("   ALL CONTRACTS SUCCESSFULLY DEPLOYED & WIRED!  ");
   console.log("=================================================");
 
+  const registryAdmin = await registry.admin();
+  const registryTreasury = await registry.treasury();
+  const linkedRecoveryManager = await registry.recoveryManager();
+  const linkedGuardianReg = await recoveryManager.guardianRegistry();
+  const linkedIdentityReg = await recoveryManager.identityRegistry();
+  const smartWalletOwner = await smartWallet.owner();
+  console.log("-------------------------------------------------");
+  console.log("Verified On-Chain Contract Control & Wiring:");
+  console.log(` -> JAPIdentityRegistry.admin():           ${registryAdmin}`);
+  console.log(` -> JAPIdentityRegistry.treasury():        ${registryTreasury}`);
+  console.log(` -> JAPIdentityRegistry.recoveryManager(): ${linkedRecoveryManager}`);
+  console.log(` -> JAPRecoveryManager.guardianRegistry(): ${linkedGuardianReg}`);
+  console.log(` -> JAPRecoveryManager.identityRegistry(): ${linkedIdentityReg}`);
+  console.log(` -> JAPSmartWallet.owner():                ${smartWalletOwner}`);
+
   const summary = {
     network: network.name,
     chainId: Number(network.chainId),
     deployedAt: new Date().toISOString(),
     deployer: deployer.address,
-    treasury: treasuryAddress,
+    treasury: registryTreasury,
     contracts: {
       JAPIdentityRegistry: {
         address: registryAddress,
+        admin: registryAdmin,
+        treasury: registryTreasury,
+        recoveryManager: linkedRecoveryManager,
         txHash: registryTx ? registryTx.hash : null
       },
       JAPGuardianRegistry: {
         address: guardianRegistryAddress,
+        model: "per-account-self-custodial",
         txHash: guardianTx ? guardianTx.hash : null
       },
       JAPRecoveryManager: {
         address: recoveryManagerAddress,
+        guardianRegistry: linkedGuardianReg,
+        identityRegistry: linkedIdentityReg,
         txHash: recoveryTx ? recoveryTx.hash : null
       },
       JAPSmartWallet: {
         address: smartWalletAddress,
+        owner: smartWalletOwner,
         txHash: walletTx ? walletTx.hash : null
       }
     }

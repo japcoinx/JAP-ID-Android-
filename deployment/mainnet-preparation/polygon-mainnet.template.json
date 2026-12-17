@@ -1,0 +1,58 @@
+{
+  "network": "polygon-mainnet",
+  "chainId": 137,
+  "rpcUrl": "https://polygon-bor-rpc.publicnode.com",
+  "deployedAt": "",
+  "deployer": "",
+  "treasury": "",
+  "adminMultisig": "",
+  "compiler": {
+    "version": "0.8.24",
+    "optimizer": {
+      "enabled": true,
+      "runs": 200
+    },
+    "evmVersion": "paris"
+  },
+  "contracts": {
+    "JAPIdentityRegistry": {
+      "address": "",
+      "deploymentTxHash": "",
+      "blockNumber": null,
+      "constructorArguments": {
+        "initialTreasury": ""
+      },
+      "verifiedExplorerUrl": ""
+    },
+    "JAPGuardianRegistry": {
+      "address": "",
+      "deploymentTxHash": "",
+      "blockNumber": null,
+      "constructorArguments": {},
+      "verifiedExplorerUrl": ""
+    },
+    "JAPRecoveryManager": {
+      "address": "",
+      "deploymentTxHash": "",
+      "blockNumber": null,
+      "constructorArguments": {
+        "guardianRegistry": "",
+        "identityRegistry": ""
+      },
+      "verifiedExplorerUrl": ""
+    },
+    "JAPSmartWallet": {
+      "address": "",
+      "deploymentTxHash": "",
+      "blockNumber": null,
+      "constructorArguments": {
+        "initialOwner": ""
+      },
+      "verifiedExplorerUrl": ""
+    }
+  },
+  "postDeploymentWiring": {
+    "setRecoveryManagerTxHash": "",
+    "transferAdminOwnershipTxHash": ""
+  }
+}

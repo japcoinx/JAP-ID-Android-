@@ -1,0 +1,18 @@
+{
+  "multisigPlan": "Safe 3-of-5 Multisig Configuration",
+  "network": "Polygon Mainnet",
+  "chainId": 137,
+  "threshold": 3,
+  "ownerAddresses": [
+    "0x1111111111111111111111111111111111111111",
+    "0x2222222222222222222222222222222222222222",
+    "0x3333333333333333333333333333333333333333",
+    "0x4444444444444444444444444444444444444444",
+    "0x5555555555555555555555555555555555555555"
+  ],
+  "permissionsAndPolicies": {
+    "registryAdmin": "Safe multisig address holds setRegistrationFee() and admin privileges.",
+    "treasuryControl": "Protocol fees flow directly to treasury multi-sig multisig/multisig-controlled address.",
+    "recoveryModuleAuthorization": "JAPRecoveryManager authorized on JAPIdentityRegistry via Safe transaction."
+  }
+}
